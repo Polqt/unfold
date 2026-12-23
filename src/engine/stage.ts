@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Component, Exhibit, Mode } from '../exhibits/schema';
 import { type Finish, finishes } from './finishes';
 import type { ExhibitModel } from './geometry';
-import { clamp, Spring, smooth, staged } from './motion';
+import { clamp, frameTime, Spring, smooth, staged } from './motion';
 
 const INK = new THREE.Color(0x23221f);
 const ACCENT = new THREE.Color(0x2340c7);
@@ -576,7 +576,9 @@ export class Stage {
 
   private tick = (now: number) => {
     const elapsed = now - this.last;
-    const dt = Math.min(elapsed / 1000, 0.064);
+    const spent = frameTime(elapsed, this.stats.ms);
+    const dt = spent / 1000;
+    this.stats.ms = elapsed;
     this.last = now;
     if (this.options.reducedMotion) for (const s of this.springs) s.jump();
     else for (const s of this.springs) s.step(dt);
@@ -599,7 +601,7 @@ export class Stage {
     this.shadowed = shape;
     this.renderer.render(this.scene, this.camera);
     this.options.onFrame();
-    this.measure(elapsed);
+    this.measure(spent);
 
     // `map` not `every`: each spring must get the chance to settle exactly.
     const still = this.springs.map((s) => s.resting()).every(Boolean);
@@ -676,8 +678,8 @@ export class Stage {
   /** Lowers resolution if the device cannot keep up. */
   private measure(ms: number) {
     this.stats.frames++;
-    this.stats.ms = ms;
-    this.slow = ms > 26 && ms < 400 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    // Very slow frames count for more, so the slowest devices do not wait longest.
+    this.slow = ms > 26 ? this.slow + Math.max(1, ms / 50) : Math.max(0, this.slow - 0.5);
     if (this.slow > 24 && this.stats.dpr > 0.8) {
       this.stats.dpr = Math.max(0.75, this.stats.dpr * 0.75);
       this.slow = 0;

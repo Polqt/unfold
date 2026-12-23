@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { spreadOut } from '../src/engine/annotations';
-import { Spring, staged } from '../src/engine/motion';
+import { frameTime, Spring, staged } from '../src/engine/motion';
 import { coilCurrents, torque } from '../src/exhibits/brushed-dc-motor/commutation';
 import motor from '../src/exhibits/brushed-dc-motor/manifest';
 import { cite, plain } from '../src/exhibits/cite';
@@ -54,6 +54,12 @@ describe('spring', () => {
     expect(s.value).toBeCloseTo(value, 4);
     expect(s.velocity).toBeCloseTo(velocity, 2);
     expect(velocity).toBeGreaterThan(0);
+  });
+
+  test('a hitch is shortened, but a slow device keeps real time', () => {
+    expect(frameTime(16, 16)).toBe(16);
+    expect(frameTime(900, 16)).toBe(64);
+    expect(frameTime(400, 420)).toBe(400);
   });
 
   test('stages start and stop exactly at their bounds', () => {

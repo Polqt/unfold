@@ -10,6 +10,12 @@ export const smooth = (x: number) => {
 export const staged = (value: number, [a, b]: readonly [number, number]) => smooth((value - a) / (b - a));
 
 /**
+ * Milliseconds to advance for a frame. A lone hitch is shortened, so no motion is skipped. A device
+ * that is always slow gets real time: fewer pictures, but never slow motion.
+ */
+export const frameTime = (elapsed: number, previous: number) => Math.min(elapsed, Math.max(64, previous));
+
+/**
  * A spring that is always retargetable: setting `target` mid-flight keeps velocity, so there is never
  * a queue. Integrated analytically, so it cannot blow up on a long frame. Critically damped.
  */
