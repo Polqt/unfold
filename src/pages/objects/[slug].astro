@@ -1,0 +1,17 @@
+---
+import Exhibit from '../../components/Exhibit.svelte';
+import { exhibits } from '../../exhibits';
+import Page from '../../layouts/Page.astro';
+
+export const getStaticPaths = () =>
+  exhibits.map((exhibit) => ({ params: { slug: exhibit.slug }, props: { exhibit } }));
+const { exhibit } = Astro.props;
+---
+
+<Page
+  title={`${exhibit.title}: Unfold`}
+  description={exhibit.summary}
+  image={`/thumbs/${exhibit.slug}-open.webp`}
+>
+  <Exhibit {exhibit} client:load />
+</Page>

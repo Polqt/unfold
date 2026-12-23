@@ -1,0 +1,47 @@
+export const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+
+/** Eases in and out with zero velocity at both ends. */
+export const smooth = (x: number) => {
+  const t = clamp(x);
+  return t * t * t * (t * (t * 6 - 15) + 10);
+};
+
+/** Progress of a part whose travel occupies `stage` of the overall control. */
+export const staged = (value: number, [a, b]: readonly [number, number]) => smooth((value - a) / (b - a));
+
+/**
+ * A spring that is always retargetable: setting `target` mid-flight keeps velocity, so there is never
+ * a queue. Integrated analytically, so it cannot blow up on a long frame. Critically damped.
+ */
+export class Spring {
+  velocity = 0;
+  target: number;
+
+  constructor(
+    public value: number,
+    /** Seconds to cover about 99% of the distance. */
+    public settle = 0.6,
+  ) {
+    this.target = value;
+  }
+
+  step(dt: number) {
+    const omega = 6.64 / this.settle;
+    const offset = this.value - this.target;
+    const c = this.velocity + omega * offset;
+    const decay = Math.exp(-omega * dt);
+    this.value = this.target + (offset + c * dt) * decay;
+    this.velocity = (this.velocity - omega * c * dt) * decay;
+  }
+
+  jump(to = this.target) {
+    this.value = this.target = to;
+    this.velocity = 0;
+  }
+
+  resting(epsilon = 1e-4) {
+    if (Math.abs(this.value - this.target) > epsilon || Math.abs(this.velocity) > epsilon * 10) return false;
+    this.jump();
+    return true;
+  }
+}

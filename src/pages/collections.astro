@@ -1,0 +1,197 @@
+---
+import Collection from '../components/Collection.astro';
+import { exhibits } from '../exhibits';
+import { plain } from '../exhibits/cite';
+import { CATEGORIES } from '../exhibits/schema';
+import Page from '../layouts/Page.astro';
+
+// Only categories with something in them.
+const categories = CATEGORIES.filter((c) => exhibits.some((e) => e.category === c));
+const parts = exhibits
+  .flatMap((e) => e.components.map((c) => ({ ...c, exhibit: e })))
+  .sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<Page title="Collections: Unfold" description="Every object in the museum, and an index of every part inside them.">
+  <div class="page">
+    <h1>Collections</h1>
+    <form role="search" action="/collections">
+      <label class="visually-hidden" for="q">Search objects and parts</label>
+      <input id="q" name="q" type="search" placeholder="Search objects and parts" autocomplete="off" />
+      <div class="filter" role="group" aria-label="Category">
+        <button type="button" data-filter="" aria-pressed="true">All</button>
+        {categories.map((c) => <button type="button" data-filter={c} aria-pressed="false">{c}</button>)}
+      </div>
+    </form>
+    <p class="visually-hidden" role="status" id="status"></p>
+
+    <section aria-labelledby="objects" data-group>
+      <h2 id="objects">Objects</h2>
+      <Collection />
+    </section>
+
+    <section aria-labelledby="index" data-group>
+      <h2 id="index">Index of parts</h2>
+      <ul class="index">
+        {
+          parts.map((p) => (
+            <li
+              data-category={p.exhibit.category}
+              data-text={`${p.name} ${p.exhibit.title} ${plain(p.summary)}`.toLowerCase()}
+            >
+              <a href={`/objects/${p.exhibit.slug}#${p.id}`}>
+                <span>{p.name}</span>
+                <span class="note">{p.exhibit.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <p id="none" hidden>
+      Nothing matches that search. <button type="button" id="clear">Show everything</button>
+    </p>
+  </div>
+</Page>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('#q');
+  const form = document.querySelector('form');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-text]')];
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const params = new URLSearchParams(location.search);
+  let category = filters.some((f) => f.dataset.filter === params.get('category')) ? params.get('category') : '';
+
+  function apply() {
+    const words = (input?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    let found = 0;
+    for (const item of items) {
+      const hit =
+        (!category || item.dataset.category === category) && words.every((w) => item.dataset.text?.includes(w));
+      item.hidden = !hit;
+      if (hit) found++;
+    }
+    for (const g of document.querySelectorAll<HTMLElement>('[data-group]')) {
+      g.hidden = !g.querySelector('[data-text]:not([hidden])');
+    }
+    for (const f of filters) f.setAttribute('aria-pressed', String(f.dataset.filter === category));
+    const none = document.querySelector<HTMLElement>('#none');
+    if (none) none.hidden = found > 0;
+    const query = new URLSearchParams();
+    if (input?.value) query.set('q', input.value);
+    if (category) query.set('category', category);
+    history.replaceState(null, '', query.size ? `?${query}` : location.pathname);
+    const status = document.querySelector('#status');
+    if (status) status.textContent = `${found} ${found === 1 ? 'result' : 'results'}`;
+  }
+
+  if (input) input.value = params.get('q') ?? '';
+  input?.addEventListener('input', apply);
+  form?.addEventListener('submit', (e) => e.preventDefault());
+  for (const f of filters) {
+    f.addEventListener('click', () => {
+      category = f.dataset.filter ?? '';
+      apply();
+    });
+  }
+  document.querySelector('#clear')?.addEventListener('click', () => {
+    if (input) input.value = '';
+    category = '';
+    apply();
+    input?.focus();
+  });
+  if (params.size) apply();
+</script>
+
+<style>
+  .page {
+    padding: var(--s5) var(--edge) var(--s8);
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3) var(--s6);
+    margin-top: var(--s5);
+  }
+  input {
+    flex: 1 1 16rem;
+    max-width: 26rem;
+    min-width: 0;
+    height: 3rem;
+    padding: 0;
+    font-size: var(--t-lead);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+  }
+  input::placeholder {
+    color: var(--ink-2);
+    opacity: 1;
+  }
+  input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--accent);
+    box-shadow: 0 1px 0 var(--accent);
+  }
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s5);
+  }
+  .filter button {
+    min-height: var(--tap);
+    /* Wider to press, not to look at. */
+    padding-inline: 0.3rem;
+    margin-inline: -0.3rem;
+    color: var(--ink-2);
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.35em;
+  }
+  .filter button[aria-pressed='true'] {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  :global(html:not(.js)) form {
+    display: none;
+  }
+  section {
+    margin-top: var(--s7);
+  }
+  h2 {
+    margin-bottom: var(--s4);
+  }
+  .index {
+    columns: 17rem;
+    column-gap: var(--s5);
+  }
+  .index li {
+    break-inside: avoid;
+  }
+  .index a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3);
+    min-height: var(--tap);
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+  }
+  #none {
+    margin-top: var(--s7);
+  }
+  #clear {
+    color: var(--accent);
+    min-height: var(--tap);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .filter button:hover {
+      color: var(--ink);
+    }
+    .index a:hover {
+      color: var(--accent);
+    }
+  }
+</style>

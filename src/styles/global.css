@@ -1,0 +1,200 @@
+@import "@fontsource-variable/instrument-sans/wdth.css";
+
+:root {
+  /* Surfaces: a sheet of drawing paper, and the lighter stock used for text. */
+  --paper: #e9e7e2;
+  --sheet: #f5f3ef;
+  --ink: #23221f;
+  --ink-2: #5a574f;
+  --rule: #cbc7be;
+  --accent: #2340c7;
+
+  /* Type: one family. The width axis separates annotation from prose. */
+  --font: "Instrument Sans Variable", system-ui, sans-serif;
+  --t-note: 0.8125rem;
+  --t-body: 1rem;
+  --t-lead: 1.1875rem;
+  --t-head: 1.5rem;
+  --t-title: clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem);
+
+  /* Space: 4 px base. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 5rem;
+  --edge: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+  --tap: 2.75rem;
+  --bar: 3.5rem;
+
+  /* Radii nest: inner = outer - padding. */
+  --r-inner: 5px;
+  --r-outer: 8px;
+  --lift: 0 1px 1px rgb(58 49 40 / 0.1), 0 2px 6px rgb(58 49 40 / 0.08);
+
+  --quick: 130ms;
+  --short: 200ms;
+  --long: 420ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 100% / 1.5 var(--font);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 550;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--t-title);
+}
+
+h2 {
+  font-size: var(--t-head);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--sheet);
+}
+
+.note {
+  font-size: var(--t-note);
+  font-stretch: 88%;
+  color: var(--ink-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: var(--edge);
+  top: -4rem;
+  z-index: 20;
+  background: var(--ink);
+  color: var(--sheet);
+  padding: var(--s2) var(--s4);
+}
+
+.skip:focus {
+  top: var(--s2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the preference must win over every component */
+    transition-property: opacity, color, background-color !important;
+  }
+}

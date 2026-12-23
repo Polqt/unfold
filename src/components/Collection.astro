@@ -1,0 +1,76 @@
+---
+import { exhibits } from '../exhibits';
+
+interface Props {
+  exclude?: string;
+}
+const list = exhibits.filter((e) => e.slug !== Astro.props.exclude);
+---
+
+<ul class="collection" data-count={list.length}>
+  {
+    list.map((e) => (
+      <li data-category={e.category} data-text={`${e.title} ${e.category} ${e.summary}`.toLowerCase()}>
+        <a href={`/objects/${e.slug}`}>
+          <figure>
+            <img src={`/thumbs/${e.slug}.webp`} alt="" width="960" height="720" loading="lazy" />
+            <img class="open" src={`/thumbs/${e.slug}-open.webp`} alt="" width="960" height="720" loading="lazy" />
+          </figure>
+          <h3>{e.title}</h3>
+          <p>{e.summary}</p>
+          <p class="note">
+            {e.category}, {e.components.length} parts
+          </p>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .collection {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(19rem, 26%)), 1fr));
+    gap: var(--s6) var(--s5);
+  }
+  a {
+    display: block;
+    text-decoration: none;
+  }
+  figure {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--sheet);
+    overflow: hidden;
+    margin-bottom: var(--s3);
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity var(--short) var(--ease-out);
+  }
+  .open {
+    opacity: 0;
+  }
+  h3 {
+    font-size: 1.1875rem;
+  }
+  p {
+    margin-top: var(--s1);
+    max-width: 34rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .open,
+    a:focus-visible .open {
+      opacity: 1;
+      transition-duration: var(--long);
+    }
+    a:hover img:not(.open),
+    a:focus-visible img:not(.open) {
+      opacity: 0;
+    }
+  }
+</style>

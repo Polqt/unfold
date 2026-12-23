@@ -1,0 +1,41 @@
+---
+import Collection from '../components/Collection.astro';
+import Exhibit from '../components/Exhibit.svelte';
+import { exhibits } from '../exhibits';
+import Page from '../layouts/Page.astro';
+
+const [featured] = exhibits;
+---
+
+<Page
+  title="Unfold: The world, disassembled"
+  description="Take everyday objects apart and see why every piece is there. An interactive museum of how things are designed, made and put together."
+>
+  <Exhibit exhibit={featured} hero client:load />
+  <section class="more" aria-labelledby="more">
+    <div class="intro">
+      <h2 id="more">The extraordinary inside the ordinary</h2>
+      <p>
+        Every object here comes apart. Pull it open, pick a piece, and find out what it does, how it was made and what
+        happens when it fails.
+      </p>
+    </div>
+    <Collection />
+  </section>
+</Page>
+
+<style>
+  .more {
+    padding: var(--s7) var(--edge) var(--s8);
+    background: var(--paper);
+  }
+  .intro {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--s3) var(--s5);
+    margin-bottom: var(--s6);
+  }
+  .intro p {
+    max-width: 34rem;
+  }
+</style>

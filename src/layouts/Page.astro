@@ -1,0 +1,110 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+}
+const { title, description, image = '/thumbs/brushed-dc-motor-open.webp' } = Astro.props;
+const here = Astro.url.pathname.replace(/\.html$/, '');
+const links = [
+  { href: '/', text: 'Explore', on: here === '/' || here === '/index' },
+  { href: '/collections', text: 'Collections', on: here === '/collections' || here.startsWith('/objects') },
+  { href: '/about', text: 'About', on: here === '/about' },
+];
+const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#e9e7e2" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="mark" href="/" aria-label="Unfold, home">
+        {[...'Unfold'].map((c, i) => <span aria-hidden="true" style={`--i:${i}`}>{c}</span>)}
+      </a>
+      <nav aria-label="Main">
+        {links.map((l) => <a href={l.href} aria-current={l.on ? 'page' : undefined}>{l.text}</a>)}
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <slot name="footer" />
+  </body>
+</html>
+
+<style>
+  header {
+    height: var(--bar);
+    padding-inline: var(--edge);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 5;
+  }
+  main:focus {
+    outline: none;
+  }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-size: 1.1875rem;
+    font-weight: 640;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+  .mark span {
+    transition: transform var(--long) var(--ease-out);
+  }
+  nav {
+    display: flex;
+    gap: clamp(var(--s4), 3vw, var(--s6));
+    /* The last word's right edge aligns with the page edge. */
+    font-size: 0.9375rem;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    text-decoration: none;
+    color: var(--ink-2);
+    position: relative;
+  }
+  nav a[aria-current] {
+    color: var(--ink);
+  }
+  nav a[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0.625rem;
+    height: 1px;
+    background: currentColor;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    /* The wordmark does what the site does. */
+    .mark:hover span {
+      transform: translateX(calc(var(--i) * 4px));
+    }
+    nav a:hover {
+      color: var(--ink);
+    }
+  }
+</style>

@@ -1,0 +1,43 @@
+{
+  "name": "unfold",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "validate": "bun scripts/validate.ts",
+    "inventory": "bun scripts/validate.ts --write",
+    "new": "bun scripts/new-exhibit.ts",
+    "measure": "node scripts/measure.mjs",
+    "thumbs": "node scripts/thumbs.mjs",
+    "e2e": "playwright test",
+    "deploy": "astro build && bunx wrangler@4 pages deploy --branch main"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^9.1.7",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "astro": "^7.5.3",
+    "svelte": "^5.63.0",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "5",
+    "vitest": "^5.1.2"
+  }
+}
