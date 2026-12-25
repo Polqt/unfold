@@ -15,7 +15,8 @@ const chromium = {
 
 const firefox = {
   ...devices['Desktop Firefox'],
-  // Without a GPU, Firefox refuses WebGL unless told to draw in software.
+  // Without a GPU, Firefox draws WebGL only when told to, and only on a display: CI provides a virtual one.
+  headless: !process.env.CI,
   launchOptions: { firefoxUserPrefs: process.env.CI ? { 'webgl.force-enabled': true } : {} },
 };
 
