@@ -13,6 +13,12 @@ const chromium = {
   },
 };
 
+const firefox = {
+  ...devices['Desktop Firefox'],
+  // Without a GPU, Firefox refuses WebGL unless told to draw in software.
+  launchOptions: { firefoxUserPrefs: process.env.CI ? { 'webgl.force-enabled': true } : {} },
+};
+
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.e2e.ts',
@@ -28,7 +34,7 @@ export default defineConfig({
     : { command: `bunx astro preview --port ${port}`, port, reuseExistingServer: false },
   projects: [
     { name: 'chromium', use: chromium },
-    { name: 'firefox', use: devices['Desktop Firefox'], grep: /@smoke/ },
+    { name: 'firefox', use: firefox, grep: /@smoke/ },
     { name: 'webkit', use: devices['Desktop Safari'], grep: /@smoke/ },
   ],
 });
