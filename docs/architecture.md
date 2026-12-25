@@ -34,6 +34,7 @@ A component tree would add a layer without removing any code.
 **One small spring class instead of GSAP.**
 Every value here must be interruptible at any moment, which is what a spring does and a timeline does not.
 The spring is solved exactly, so a slow frame cannot make it unstable.
+Motion keeps real time at any frame rate: a slow device sees fewer pictures, not slow motion.
 
 **Geometry is code.**
 Nothing is downloaded or licensed.

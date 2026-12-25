@@ -94,12 +94,12 @@ The journeys cover keyboard-only use, reduced motion, pages without JavaScript o
 
 | Measured on production | Desktop, 1440 by 900 | Phone-sized screen, CPU slowed 4 times |
 | ---------------------- | -------------------- | -------------------------------------- |
-| Average frame rate     | 60 fps in all three  | 49 to 57 fps                           |
-| Largest paint          | 0.4 to 0.6 s         | 0.6 to 0.7 s                           |
+| Average frame rate     | 60 fps in all three  | 53 to 54 fps                           |
+| Largest paint          | about 0.5 s          | 0.8 to 1.2 s                           |
 | Transfer per exhibit   | 296 to 369 kB        | 296 to 369 kB                          |
 
 These come from one run each on a desktop computer with a GPU, not from a real phone.
-[Verification](docs/verification.md) has the method, the variation between runs and one failure found on the way.
+[Verification](docs/verification.md) has the method, the variation between runs and the failures found on the way.
 
 ## Known limits
 
