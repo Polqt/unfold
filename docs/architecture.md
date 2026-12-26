@@ -22,6 +22,7 @@ manifest.ts + geometry.ts      one folder per exhibit
 | `src/engine/stage.ts` | The renderer. It knows nothing about any particular object |
 | `src/engine/motion.ts` | The spring and the staging curve |
 | `src/engine/geometry.ts` | Parametric helpers: lathes, tubes, timbers, merging |
+| `src/engine/sculpt.ts` | Organic solids from blended distance fields |
 | `src/components/Exhibit.svelte` | Controls, selection, keyboard, inspector |
 | `scripts/validate.ts` | Checks that words and geometry describe the same object |
 
@@ -38,7 +39,12 @@ Motion keeps real time at any frame rate: a slow device sees fewer pictures, not
 
 **Geometry is code.**
 Nothing is downloaded or licensed.
-A whole exhibit's shape is about 2 kB compressed.
+A whole exhibit's shape is 2 to 6 kB compressed.
+
+**Organic shapes are distance fields.**
+The heart and the eye blend simple solids and turn the result into a mesh on the reader's device (`src/engine/sculpt.ts`).
+Each solid is built in its own task, so the page still answers while a heart is being made.
+The work itself is not free: it is the slowest start of the nine.
 
 **Draw on demand.**
 The loop stops when every spring is at rest.
@@ -47,6 +53,7 @@ Shadows are redrawn only when the object changes shape, not when the camera move
 **One mesh per group of pieces that move together.**
 The house first ran at 23 fps on the throttled phone profile, with about 400 draw calls.
 Merging its timbers and removing repeated passes took it to 52.
+The bridge had the same fault, and merging pieces of one finish cut it from 129 draw calls to 45.
 
 **Section faces without stencil passes.**
 Back faces are painted flat and hatched where the cut exposes them.

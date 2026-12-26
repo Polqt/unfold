@@ -1,5 +1,11 @@
 export const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 
+/** Moves `from` by `step`, with growing resistance over the last `give` beyond either limit. */
+export const resist = (from: number, step: number, lo: number, hi: number, give: number) => {
+  const over = step > 0 ? from - hi : lo - from;
+  return clamp(from + step * (over > 0 ? Math.max(0, 1 - over / give) : 1), lo - give, hi + give);
+};
+
 /** Eases in and out with zero velocity at both ends. */
 export const smooth = (x: number) => {
   const t = clamp(x);
@@ -38,6 +44,15 @@ export class Spring {
     const decay = Math.exp(-omega * dt);
     this.value = this.target + (offset + c * dt) * decay;
     this.velocity = (this.velocity - omega * c * dt) * decay;
+  }
+
+  /** Let go of at speed: keeps that speed and loses it steadily, stopping where it stops. */
+  coast(settle: number, lo = -Infinity, hi = Infinity) {
+    this.settle = settle;
+    const omega = 6.64 / settle;
+    // At exactly this speed a critically damped spring decays without overshooting.
+    this.target = clamp(this.value + this.velocity / omega, lo, hi);
+    this.velocity = (this.target - this.value) * omega;
   }
 
   jump(to = this.target) {

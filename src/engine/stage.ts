@@ -3,18 +3,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Component, Exhibit, Mode } from '../exhibits/schema';
 import { type Finish, finishes } from './finishes';
 import type { ExhibitModel } from './geometry';
-import { clamp, frameTime, Spring, smooth, staged } from './motion';
+import { clamp, frameTime, resist, Spring, smooth, staged } from './motion';
 
 const INK = new THREE.Color(0x23221f);
 const ACCENT = new THREE.Color(0x2340c7);
 const FOV = 26;
 const RAD = Math.PI / 180;
+/** Limits of the camera: elevation in radians, and zoom as a logarithm so both ways feel alike. */
+const TILT = [-85 * RAD, 88 * RAD] as const;
+const ZOOM = [Math.log(0.35), Math.log(3)] as const;
 
 interface Part {
   spec: Component;
   node: THREE.Group;
   meshes: { mesh: THREE.Mesh; rest: THREE.Vector3; box: THREE.Box3; spread?: THREE.Vector3 }[];
-  surfaces: { material: THREE.MeshStandardMaterial; opacity: number }[];
+  surfaces: { material: THREE.MeshStandardMaterial; opacity: number; color: THREE.Color }[];
   line: THREE.LineBasicMaterial;
   /** Below 1 where edges are so many that at full weight they would fill in the shape. */
   weight: number;
@@ -41,6 +44,35 @@ export interface StageOptions {
  * The exhibit engine. State is a handful of targets (mode, explosion, selection, camera); every
  * visible quantity is a spring chasing its target, so any input can interrupt any other.
  */
+/** Growth rings about an off-centre heart, and fibres along the board. Fades out before it shimmers. */
+const WOOD = `
+uniform float uGrain;
+varying vec3 vGrain;
+float woodHash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float woodNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 o = vec2(0.0, 1.0);
+  return mix(
+    mix(mix(woodHash(i), woodHash(i + o.yxx), f.x), mix(woodHash(i + o.xyx), woodHash(i + o.yyx), f.x), f.y),
+    mix(mix(woodHash(i + o.xxy), woodHash(i + o.yxy), f.x), mix(woodHash(i + o.xyy), woodHash(i + o.yyy), f.x), f.y),
+    f.z);
+}
+float wood() {
+  if (uGrain == 0.0 || vGrain.x == 0.0) return 1.0;
+  float rings = (length(vGrain.yz) + 0.16 * woodNoise(vec3(vGrain.x * 0.7, vGrain.yz * 1.6))) * 16.0;
+  float ring = fract(rings);
+  ring = ring * ring * (1.0 - smoothstep(0.86, 1.0, ring)) * (1.0 - smoothstep(0.25, 0.7, fwidth(rings)));
+  vec3 fibre = vec3(vGrain.x * 2.5, vGrain.yz * 70.0);
+  float fine = (woodNoise(fibre) - 0.5) * (1.0 - smoothstep(0.4, 1.2, length(fwidth(fibre.yz))));
+  float broad = woodNoise(vec3(vGrain.x * 0.5, vGrain.yz * 5.0)) - 0.5;
+  return 1.0 + uGrain * (0.09 - 0.34 * ring + 0.2 * fine + 0.14 * broad);
+}`;
+
 export class Stage {
   readonly parts = new Map<string, Part>();
   mode: Mode = 'unfold';
@@ -67,6 +99,8 @@ export class Stage {
   private last = 0;
   private slow = 0;
   private phase = 0;
+  /** One more frame of motion is owed after it stops, to put everything exactly at rest. */
+  private settling = false;
   private caption = '';
   private observer: ResizeObserver;
   private abort = new AbortController();
@@ -79,6 +113,10 @@ export class Stage {
   private azimuth: Spring;
   private elevation: Spring;
   private zoom = new Spring(1, 0.35);
+  /** How far the exhibit is into running, and how visible the things that only exist then are. */
+  private running = new Spring(0, 0.5);
+  private aside = new Spring(0, 0.4);
+  private asides: { material: THREE.MeshStandardMaterial; opacity: number }[] = [];
   // The camera springs its image, not its position: how large the object appears, and how far the
   // subject sits from the axis at that size. Both are linear in screen space, so when they move
   // together every point crosses the screen in a straight line and nothing swings out of view.
@@ -129,7 +167,7 @@ export class Stage {
 
     this.ground = new THREE.Mesh(
       new THREE.PlaneGeometry(14 * R, 14 * R),
-      new THREE.ShadowMaterial({ color: 0x3a3128, opacity: 0.2 }),
+      new THREE.ShadowMaterial({ color: 0x3a3128, opacity: 0.2, depthWrite: false }),
     );
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.position.y = exhibit.view.ground;
@@ -151,6 +189,7 @@ export class Stage {
       this.cutAt,
       this.build,
       this.roll,
+      this.running,
       ...[...this.parts.values()].map((p) => p.solid),
     ];
     this.springs = [
@@ -158,6 +197,7 @@ export class Stage {
       this.azimuth,
       this.elevation,
       this.zoom,
+      this.aside,
       this.scale,
       ...this.aim,
       ...this.shift,
@@ -223,14 +263,41 @@ export class Stage {
     this.frame();
   }
 
-  orbit(dx: number, dy: number) {
+  /** `held` follows a pointer closely and gives a little past the limits. */
+  orbit(dx: number, dy: number, held = false) {
+    this.azimuth.settle = this.elevation.settle = held ? 0.14 : 0.35;
     this.azimuth.target -= dx;
-    this.elevation.target = clamp(this.elevation.target + dy, -85 * RAD, 88 * RAD);
+    this.elevation.target = held
+      ? resist(this.elevation.target, dy, ...TILT, 1.9 * RAD)
+      : clamp(this.elevation.target + dy, ...TILT);
     this.frame();
   }
 
-  zoomBy(factor: number) {
-    this.zoom.target = clamp(this.zoom.target * factor, 0.35, 3);
+  zoomBy(factor: number, held = false) {
+    const from = Math.log(this.zoom.target);
+    this.zoom.target = Math.exp(
+      held ? resist(from, Math.log(factor), ...ZOOM, 0.35) : clamp(from + Math.log(factor), ...ZOOM),
+    );
+    this.frame();
+  }
+
+  /** The object keeps turning at the speed it was let go of, and slows to a stop. */
+  private letGo() {
+    if (this.options.reducedMotion) {
+      this.elevation.target = clamp(this.elevation.target, ...TILT);
+    } else {
+      this.azimuth.coast(1.3);
+      this.elevation.coast(1.3, ...TILT);
+    }
+    this.zoomBy(1);
+  }
+
+  /** Touching a turning object stops it under the finger. */
+  private grab() {
+    for (const s of [this.azimuth, this.elevation]) {
+      s.target = s.value;
+      s.settle = 0.14;
+    }
     this.frame();
   }
 
@@ -384,32 +451,38 @@ export class Stage {
       if (!material) {
         material = this.material(name, !part.spec.uncut);
         materials.set(name, material);
-        part.surfaces.push({ material, opacity: finishes[name].opacity ?? 1 });
+        part.surfaces.push({ material, opacity: finishes[name].opacity ?? 1, color: material.color.clone() });
       }
       mesh.material = material;
       mesh.userData.id = part.spec.id;
       mesh.castShadow = mesh.receiveShadow = !finishes[name].opacity;
-      const outline = new THREE.EdgesGeometry(mesh.geometry, 32);
-      mesh.add(new THREE.LineSegments(outline, part.line));
+      // A sculpted surface has no edges to draw, only the grid it was cut from.
+      if (!mesh.userData.smooth) {
+        const outline = new THREE.EdgesGeometry(mesh.geometry, 32);
+        mesh.add(new THREE.LineSegments(outline, part.line));
+        edges += outline.attributes.position.count / 2;
+      }
       part.meshes.push({
         mesh,
         rest: mesh.position.clone(),
         box: new THREE.Box3().setFromObject(mesh),
         spread: mesh.userData.spread,
       });
-      edges += outline.attributes.position.count / 2;
     }
     part.weight = Math.min(1, Math.sqrt(1500 / Math.max(edges, 1)));
   }
 
   private finish(extras: THREE.Object3D) {
     extras.traverse((o) => {
-      if (o instanceof THREE.Mesh && o.userData.finish) o.material = this.material(o.userData.finish, false);
+      if (!(o instanceof THREE.Mesh) || !o.userData.finish) return;
+      const material = this.material(o.userData.finish, false);
+      o.material = material;
+      this.asides.push({ material, opacity: material.opacity });
     });
   }
 
   private material(name: Finish, clipped: boolean) {
-    const { opacity = 1, ...rest } = finishes[name];
+    const { opacity = 1, grain = 0, ...rest } = finishes[name];
     const m = new THREE.MeshStandardMaterial({
       ...rest,
       opacity,
@@ -428,8 +501,16 @@ export class Stage {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uCut = this.cutUniform;
       shader.uniforms.uHatch = this.hatchUniform;
+      shader.uniforms.uGrain = { value: grain };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 grain;\nvarying vec3 vGrain;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = grain;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCut;\nuniform float uHatch;')
+        .replace(
+          '#include <common>',
+          `#include <common>\nuniform float uCut;\nuniform float uHatch;\n${WOOD}`,
+        )
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= wood();')
         .replace(
           '#include <dithering_fragment>',
           `#include <dithering_fragment>
@@ -481,10 +562,10 @@ export class Stage {
   /** Aims the camera so the current subject fills the free area of the canvas. */
   private frame(explode = this.explode.target) {
     const { w, h } = this.size;
-    const upright =
-      (this.exhibit.view.portrait === 'upright' && h > w * 1.05) ||
-      (this.mode === 'motion' && this.model.motion?.upright);
-    this.roll.target = upright ? Math.PI / 2 : 0;
+    // Long objects stand on end in a tall window, whichever end reads better on top.
+    const portrait = h > w * 1.05 ? this.exhibit.view.portrait : 'same';
+    const upright = portrait === 'upright' || (this.mode === 'motion' && this.model.motion?.upright);
+    this.roll.target = portrait === 'inverted' ? -Math.PI / 2 : upright ? Math.PI / 2 : 0;
 
     const motion = this.mode === 'motion' && !this.selected ? this.model.motion : undefined;
     const box = motion ? motion.frame : this.boxAt(explode, this.selected ?? undefined);
@@ -559,7 +640,8 @@ export class Stage {
   private emphasise() {
     const focus = this.selected;
     const running = this.mode === 'motion' ? this.model.motion?.show : undefined;
-    if (this.model.motion) this.model.motion.extras.visible = running !== undefined && !focus;
+    this.running.target = running ? 1 : 0;
+    this.aside.target = running && !focus ? 1 : 0;
     for (const p of this.parts.values()) {
       const { id } = p.spec;
       const chosen = focus !== null && this.within(id, focus);
@@ -583,12 +665,13 @@ export class Stage {
     if (this.options.reducedMotion) for (const s of this.springs) s.jump();
     else for (const s of this.springs) s.step(dt);
 
-    const motion = this.mode === 'motion' ? this.model.motion : undefined;
-    if (motion) {
+    const { motion } = this.model;
+    if (motion && (this.mode === 'motion' || this.running.value > 0 || this.settling)) {
+      this.settling = this.running.value > 0;
       if (this.playing) this.phase += dt * this.speed;
       const nodes = Object.fromEntries([...this.parts].map(([id, p]) => [id, p.node]));
-      const caption = motion.tick(this.phase, nodes);
-      if (caption !== this.caption) {
+      const caption = motion.tick(this.phase, nodes, this.running.value);
+      if (this.mode === 'motion' && caption !== this.caption) {
         this.caption = caption;
         this.options.onCaption(caption);
       }
@@ -612,6 +695,10 @@ export class Stage {
     const e = this.explode.value;
     const steps = this.build.value;
     const lift = this.radius * 0.45;
+    // Light reaches enclosed parts through a cut, a gap, or walls that have faded.
+    let shell = 1;
+    for (const p of this.parts.values()) if (!p.spec.enclosed) shell = Math.min(shell, p.solid.value);
+    const lit = 0.04 + 0.96 * clamp(Math.max(e * 6, this.cut.value, 1 - shell));
     for (const p of this.parts.values()) {
       const { spec, node } = p;
       const open = staged(e, spec.stage);
@@ -623,7 +710,8 @@ export class Stage {
       const solid = p.solid.value * arrived;
       for (const s of p.surfaces) {
         // Clear parts turn opaque under the section plane, so the cut reads.
-        const full = s.opacity + (1 - s.opacity) * this.cut.value;
+        const full = spec.uncut ? s.opacity : s.opacity + (1 - s.opacity) * this.cut.value;
+        if (spec.enclosed) s.material.color.copy(s.color).multiplyScalar(lit);
         s.material.opacity = Math.max(solid * full, 0);
         s.material.depthWrite = s.material.opacity > 0.6;
         s.material.visible = s.material.opacity > 0.004;
@@ -637,6 +725,9 @@ export class Stage {
         mesh.renderOrder = solid > 0.98 && mesh.castShadow ? 0 : 1;
       }
     }
+
+    for (const { material, opacity } of this.asides) material.opacity = opacity * this.aside.value;
+    if (this.model.motion) this.model.motion.extras.visible = this.aside.value > 0.004;
 
     this.root.rotation.z = this.roll.value;
     const upright = Math.abs(Math.sin(this.roll.value));
@@ -726,7 +817,10 @@ export class Stage {
       (e) => {
         if (pointers.size === 2) return;
         canvas.setPointerCapture(e.pointerId);
-        if (!pointers.size) moved = 0;
+        if (!pointers.size) {
+          moved = 0;
+          this.grab();
+        }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 2) {
           pinch = spreadOf();
@@ -751,17 +845,19 @@ export class Stage {
         moved += Math.abs(dx) + Math.abs(dy);
         if (pointers.size === 2) {
           const s = spreadOf();
-          this.zoomBy(pinch / s);
+          this.zoomBy(pinch / s, true);
           pinch = s;
         } else if (moved > 5) {
           const k = Math.PI / Math.min(this.size.w, this.size.h, 700);
-          this.orbit(dx * k, dy * k);
+          this.orbit(dx * k, dy * k, true);
         }
       },
       { signal },
     );
     const release = (e: PointerEvent) => {
-      if (!pointers.delete(e.pointerId) || moved > 5 || e.type === 'pointercancel') return;
+      if (!pointers.delete(e.pointerId)) return;
+      if (!pointers.size) this.letGo();
+      if (moved > 5 || e.type === 'pointercancel') return;
       const hits = this.under(e.clientX, e.clientY);
       // Clicking a selected part again reaches for whatever is behind it.
       const next = hits[0] === this.selected && hits.length > 1 ? hits[1] : hits[0];

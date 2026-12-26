@@ -66,6 +66,147 @@ The sources below were read for facts, which are restated in new words.
 | [Roof shingle](https://en.wikipedia.org/wiki/Roof_shingle) | Wikipedia | CC BY-SA 4.0 |
 | [Wattle and daub](https://en.wikipedia.org/wiki/Wattle_and_daub) | Wikipedia | CC BY-SA 4.0 |
 
+## Turbofan engine
+
+- Category: Aerospace
+- Page: `/objects/turbofan-engine`
+- Modes: unfold, cutaway, motion
+- Parts (23): Inlet lip, Fan cowl, Fan case, Outlet guide vanes, Low-pressure spool, Fan, Spinner, Booster, Low-pressure shaft, Low-pressure turbine, High-pressure spool, High-pressure compressor, High-pressure shaft, High-pressure turbine, Compressor case and vanes, Combustor case, Combustor liner, Fuel nozzles, Turbine nozzle guide vanes, Turbine case and vanes, Core cowl, Core nozzle, Exhaust cone
+- Simplifications: A generic two-spool, high-bypass engine of the kind hung under airliner wings, not a copy of any product. It has fewer blades and stages than a real one, thicker walls, and no pipes, bearings, gearbox or accessories. The coloured arrows show where air goes, not how fast.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Turbofan Engine](https://www.grc.nasa.gov/www/k-12/BGP/aturbf.html) | NASA | US Government work, public domain |
+| [Turbofan Engine, Beginners Guide to Aeronautics](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/turbofan-engine/) | NASA | US Government work, public domain |
+| [Engines](https://www.grc.nasa.gov/www/k-12/UEET/StudentSite/engines.html) | NASA | US Government work, public domain |
+| [Inlets](https://www.grc.nasa.gov/www/k-12/BGP/inlet.html) | NASA | US Government work, public domain |
+| [Single crystal nickel superalloys for turbine blades](https://ntrs.nasa.gov/api/citations/20110016124/downloads/20110016124.pdf) | NASA | US Government work, public domain |
+| [14 CFR 33.94, Blade containment and rotor unbalance tests](https://www.law.cornell.edu/cfr/text/14/33.94) | US Code of Federal Regulations, via Cornell Law School | US Government work, public domain |
+| [Coatings for turbine blades](https://www.phase-trans.msm.cam.ac.uk/2003/Superalloys/coatings/index.html) | University of Cambridge | Cited for facts only |
+| [Rolls-Royce Conway RCo.12 Mark 509 turbofan engine](https://airandspace.si.edu/collection-objects/rolls-royce-conway-rco12-mark-509-turbofan-engine/nasm_A19870225000) | Smithsonian National Air and Space Museum | Cited for facts only |
+| [Turbofan](https://en.wikipedia.org/wiki/Turbofan) | Wikipedia | CC BY-SA 4.0 |
+| [Axial compressor](https://en.wikipedia.org/wiki/Axial_compressor) | Wikipedia | CC BY-SA 4.0 |
+| [Combustor](https://en.wikipedia.org/wiki/Combustor) | Wikipedia | CC BY-SA 4.0 |
+| [Turbine blade](https://en.wikipedia.org/wiki/Turbine_blade) | Wikipedia | CC BY-SA 4.0 |
+| [Propelling nozzle](https://en.wikipedia.org/wiki/Propelling_nozzle) | Wikipedia | CC BY-SA 4.0 |
+| [Nacelle](https://en.wikipedia.org/wiki/Nacelle) | Wikipedia | CC BY-SA 4.0 |
+
+## Human eye
+
+- Category: Biology and Anatomy
+- Page: `/objects/human-eye`
+- Modes: unfold, cutaway, motion
+- Parts (12): Cornea, Iris, Ciliary body, Zonular fibres, Lens, Vitreous body, Retinal vessels, Retina, Choroid, Sclera, Optic nerve, Rectus muscles
+- Simplifications: A teaching model of a right eye, not a scan of a person. The section is horizontal, seen from above. The retina and choroid are drawn thicker than life, and the fovea sits exactly on the axis. The oblique muscles, eyelids, conjunctiva and the watery fluid behind the cornea are left out. In the animation the near object is not at a true distance.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Human eye](https://en.wikipedia.org/wiki/Human_eye) | Wikipedia | CC BY-SA 4.0 |
+| [Cornea](https://en.wikipedia.org/wiki/Cornea) | Wikipedia | CC BY-SA 4.0 |
+| [Iris (anatomy)](https://en.wikipedia.org/wiki/Iris_(anatomy)) | Wikipedia | CC BY-SA 4.0 |
+| [Ciliary body](https://en.wikipedia.org/wiki/Ciliary_body) | Wikipedia | CC BY-SA 4.0 |
+| [Zonule of Zinn](https://en.wikipedia.org/wiki/Zonule_of_Zinn) | Wikipedia | CC BY-SA 4.0 |
+| [Lens (vertebrate anatomy)](https://en.wikipedia.org/wiki/Lens_(vertebrate_anatomy)) | Wikipedia | CC BY-SA 4.0 |
+| [Accommodation (vertebrate eye)](https://en.wikipedia.org/wiki/Accommodation_(vertebrate_eye)) | Wikipedia | CC BY-SA 4.0 |
+| [Vitreous body](https://en.wikipedia.org/wiki/Vitreous_body) | Wikipedia | CC BY-SA 4.0 |
+| [Retina](https://en.wikipedia.org/wiki/Retina) | Wikipedia | CC BY-SA 4.0 |
+| [Choroid](https://en.wikipedia.org/wiki/Choroid) | Wikipedia | CC BY-SA 4.0 |
+| [Sclera](https://en.wikipedia.org/wiki/Sclera) | Wikipedia | CC BY-SA 4.0 |
+| [Optic nerve](https://en.wikipedia.org/wiki/Optic_nerve) | Wikipedia | CC BY-SA 4.0 |
+| [Extraocular muscles](https://en.wikipedia.org/wiki/Extraocular_muscles) | Wikipedia | CC BY-SA 4.0 |
+| [Ophthalmoscopy](https://en.wikipedia.org/wiki/Ophthalmoscopy) | Wikipedia | CC BY-SA 4.0 |
+
+## Human heart
+
+- Category: Biology and Anatomy
+- Page: `/objects/human-heart`
+- Modes: unfold, cutaway, motion
+- Parts (15): Left ventricle, Right ventricle, Left atrium, Right atrium, Aorta, Pulmonary trunk, Venae cavae, Pulmonary veins, Mitral valve, Tricuspid valve, Aortic valve, Pulmonary valve, Papillary muscles and cords, Coronary arteries, Conduction system
+- Simplifications: A teaching model of an adult heart, not a scan of a person. The chambers are turned slightly from life so that one flat cut opens all four. The sac around the heart, the surface fat, the cardiac veins and the smaller coronary branches are left out. The valves, cords and signal paths are drawn thicker than they are, and the beat is slowed to about a quarter of a resting pulse.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Heart](https://en.wikipedia.org/wiki/Heart) | Wikipedia | CC BY-SA 4.0 |
+| [Cardiac cycle](https://en.wikipedia.org/wiki/Cardiac_cycle) | Wikipedia | CC BY-SA 4.0 |
+| [Cardiac muscle](https://en.wikipedia.org/wiki/Cardiac_muscle) | Wikipedia | CC BY-SA 4.0 |
+| [Heart valve](https://en.wikipedia.org/wiki/Heart_valve) | Wikipedia | CC BY-SA 4.0 |
+| [Chordae tendineae](https://en.wikipedia.org/wiki/Chordae_tendineae) | Wikipedia | CC BY-SA 4.0 |
+| [Aorta](https://en.wikipedia.org/wiki/Aorta) | Wikipedia | CC BY-SA 4.0 |
+| [Pulmonary artery](https://en.wikipedia.org/wiki/Pulmonary_artery) | Wikipedia | CC BY-SA 4.0 |
+| [Superior vena cava](https://en.wikipedia.org/wiki/Superior_vena_cava) | Wikipedia | CC BY-SA 4.0 |
+| [Coronary circulation](https://en.wikipedia.org/wiki/Coronary_circulation) | Wikipedia | CC BY-SA 4.0 |
+| [Cardiac conduction system](https://en.wikipedia.org/wiki/Cardiac_conduction_system) | Wikipedia | CC BY-SA 4.0 |
+
+## Processor and cooler
+
+- Category: Electronics and Computing
+- Page: `/objects/processor-cooler`
+- Modes: unfold, cutaway, motion
+- Parts (21): Fan, Fan frame, Fan rotor, Fan motor, Fins, Heat pipes, Wick, Mounting bar, Base, Thermal paste, Load plate, Processor, Heat spreader, Solder layer, Silicon die, Solder bumps, Package substrate, Socket, Voltage regulators, Motherboard, Backplate
+- Simplifications: A generic desktop processor with a four-pipe tower cooler, not a copy of any product. The layers inside the processor are drawn several times thicker than life so that they can be seen, and there are far fewer pins, bumps and tracks than in a real one. The tiles on the chip are illustrative. The resin around the solder bumps and the cables are left out.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Central processing unit](https://en.wikipedia.org/wiki/Central_processing_unit) | Wikipedia | CC BY-SA 4.0 |
+| [Integrated circuit](https://en.wikipedia.org/wiki/Integrated_circuit) | Wikipedia | CC BY-SA 4.0 |
+| [Wafer (electronics)](https://en.wikipedia.org/wiki/Wafer_(electronics)) | Wikipedia | CC BY-SA 4.0 |
+| [Photolithography](https://en.wikipedia.org/wiki/Photolithography) | Wikipedia | CC BY-SA 4.0 |
+| [Flip chip](https://en.wikipedia.org/wiki/Flip_chip) | Wikipedia | CC BY-SA 4.0 |
+| [Land grid array](https://en.wikipedia.org/wiki/Land_grid_array) | Wikipedia | CC BY-SA 4.0 |
+| [CPU socket](https://en.wikipedia.org/wiki/CPU_socket) | Wikipedia | CC BY-SA 4.0 |
+| [Motherboard](https://en.wikipedia.org/wiki/Motherboard) | Wikipedia | CC BY-SA 4.0 |
+| [Printed circuit board](https://en.wikipedia.org/wiki/Printed_circuit_board) | Wikipedia | CC BY-SA 4.0 |
+| [Voltage regulator module](https://en.wikipedia.org/wiki/Voltage_regulator_module) | Wikipedia | CC BY-SA 4.0 |
+| [Buck converter](https://en.wikipedia.org/wiki/Buck_converter) | Wikipedia | CC BY-SA 4.0 |
+| [Heat spreader](https://en.wikipedia.org/wiki/Heat_spreader) | Wikipedia | CC BY-SA 4.0 |
+| [Thermal paste](https://en.wikipedia.org/wiki/Thermal_paste) | Wikipedia | CC BY-SA 4.0 |
+| [Heat sink](https://en.wikipedia.org/wiki/Heat_sink) | Wikipedia | CC BY-SA 4.0 |
+| [Heat pipe](https://en.wikipedia.org/wiki/Heat_pipe) | Wikipedia | CC BY-SA 4.0 |
+| [Computer fan](https://en.wikipedia.org/wiki/Computer_fan) | Wikipedia | CC BY-SA 4.0 |
+| [Brushless DC electric motor](https://en.wikipedia.org/wiki/Brushless_DC_electric_motor) | Wikipedia | CC BY-SA 4.0 |
+| [Injection moulding](https://en.wikipedia.org/wiki/Injection_moulding) | Wikipedia | CC BY-SA 4.0 |
+| [Computer cooling](https://en.wikipedia.org/wiki/Computer_cooling) | Wikipedia | CC BY-SA 4.0 |
+
+## Suspension bridge
+
+- Category: Infrastructure
+- Page: `/objects/suspension-bridge`
+- Modes: unfold, cutaway, motion, build
+- Parts (15): River bed and banks, Caissons, Piers, Anchorages, Eyebars and anchor plates, Towers, Cable saddles, Main cable wires, Cable wrapping, Cable bands, Suspender ropes, Stiffening trusses, Lateral bracing, Floor beams, Roadway
+- Simplifications: The parts follow large steel suspension bridges such as the Golden Gate Bridge, but this is not a model of one bridge. The main span is shortened, the cables are drawn much too thick, and there are far fewer wires, hangers and panels than on a real bridge.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Golden Gate Bridge](https://en.wikipedia.org/wiki/Golden_Gate_Bridge) | Wikipedia | CC BY-SA 4.0 |
+| [Suspension bridge](https://en.wikipedia.org/wiki/Suspension_bridge) | Wikipedia | CC BY-SA 4.0 |
+| [Brooklyn Bridge](https://en.wikipedia.org/wiki/Brooklyn_Bridge) | Wikipedia | CC BY-SA 4.0 |
+| [Caisson (engineering)](https://en.wikipedia.org/wiki/Caisson_(engineering)) | Wikipedia | CC BY-SA 4.0 |
+| [Tacoma Narrows Bridge (1940)](https://en.wikipedia.org/wiki/Tacoma_Narrows_Bridge_(1940)) | Wikipedia | CC BY-SA 4.0 |
+| [Wire rope](https://en.wikipedia.org/wiki/Wire_rope) | Wikipedia | CC BY-SA 4.0 |
+
+## Dovetail drawer
+
+- Category: Carpentry and Tools
+- Page: `/objects/dovetail-drawer`
+- Modes: unfold, cutaway, motion, build
+- Parts (10): Drawer front, Front pins, Sides, Half-blind tails, Through tails, Back, Back pins, Bottom panel, Knob, Runners
+- Simplifications: A simplified drawer drawn from general descriptions of the joint, not from one piece of furniture. The boards are thicker than usual, and there are fewer and larger tails, so that the joints can be read. The gaps between boards are drawn wider than a cabinetmaker would leave.
+
+| Source | Publisher | Licence |
+| --- | --- | --- |
+| [Dovetail joint](https://en.wikipedia.org/wiki/Dovetail_joint) | Wikipedia | CC BY-SA 4.0 |
+| [Drawer](https://en.wikipedia.org/wiki/Drawer) | Wikipedia | CC BY-SA 4.0 |
+| [Groove (joinery)](https://en.wikipedia.org/wiki/Groove_(joinery)) | Wikipedia | CC BY-SA 4.0 |
+| [Frame and panel](https://en.wikipedia.org/wiki/Frame_and_panel) | Wikipedia | CC BY-SA 4.0 |
+| [Marking gauge](https://en.wikipedia.org/wiki/Marking_gauge) | Wikipedia | CC BY-SA 4.0 |
+| [Backsaw](https://en.wikipedia.org/wiki/Backsaw) | Wikipedia | CC BY-SA 4.0 |
+| [Chisel](https://en.wikipedia.org/wiki/Chisel) | Wikipedia | CC BY-SA 4.0 |
+| [Wood glue](https://en.wikipedia.org/wiki/Wood_glue) | Wikipedia | CC BY-SA 4.0 |
+| [Woodturning](https://en.wikipedia.org/wiki/Woodturning) | Wikipedia | CC BY-SA 4.0 |
+| [Wood](https://en.wikipedia.org/wiki/Wood) | Wikipedia | CC BY-SA 4.0 |
+| [Oak](https://en.wikipedia.org/wiki/Oak) | Wikipedia | CC BY-SA 4.0 |
+| [Juglans nigra](https://en.wikipedia.org/wiki/Juglans_nigra) | Wikipedia | CC BY-SA 4.0 |
+
 ## Typeface and libraries
 
 - Instrument Sans, SIL Open Font License 1.1, via Fontsource.

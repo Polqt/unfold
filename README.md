@@ -7,15 +7,28 @@ An interactive encyclopedia where every object comes apart, and every part expla
 
 **[unfold-world.pages.dev](https://unfold-world.pages.dev)**
 
-![A brushed DC motor taken apart, with every part labelled](docs/screenshots/d-motor.png)
+![A human heart cut open while it beats, with blood moving through its chambers](docs/screenshots/d-heart.png)
 
-Three exhibits are open: a brushed DC motor, a ballpoint pen and a timber-frame house.
+Nine exhibits are open:
+
+| Field                     | Exhibit              | What you can watch                                                   |
+| ------------------------- | -------------------- | -------------------------------------------------------------------- |
+| Biology and anatomy       | Human heart          | Blood passing through four chambers as the valves open and shut      |
+| Biology and anatomy       | Human eye            | The lens changing shape to focus near and far                        |
+| Aerospace                 | Turbofan engine      | Two shafts turning at once, and air splitting round the core         |
+| Infrastructure            | Suspension bridge    | A truck's weight travelling to the ground, and the building sequence |
+| Electronics and computing | Processor and cooler | Heat leaving a chip through boiling water                            |
+| Carpentry                 | Dovetail drawer      | Joints that lock when pulled, and the assembly sequence              |
+| Electrical engineering    | Brushed DC motor     | A switch that the motor works by turning                             |
+| Everyday objects          | Ballpoint pen        | Ink carried round a ball a millimetre wide                           |
+| Architecture              | Timber-frame house   | A frame raised piece by piece                                        |
+
 Pull each one apart, cut it open, and watch it run or build it step by step.
 Choose any part to read what it does, how it is made, why it has that shape and how it fails.
 
-| Construction sequence                                           | On a phone                                                                                    |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| ![The timber-frame house exhibit](docs/screenshots/d-house.png) | <img src="docs/screenshots/m-pen.png" alt="The ballpoint pen exhibit on a phone" width="260"> |
+| A turbofan taken apart                                                       | On a phone                                                                                |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ![The turbofan engine exhibit, taken apart](docs/screenshots/d-turbofan.png) | <img src="docs/screenshots/m-eye.png" alt="The human eye exhibit on a phone" width="260"> |
 
 ## How it works
 
@@ -35,14 +48,14 @@ flowchart LR
 
 ### Decisions and their costs
 
-| Decision                                     | Why                                                                                            | Cost                                                                |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Text is HTML first, 3D second                | Pages can be read and indexed without JavaScript or WebGL                                      | Two representations must agree, so `bun run validate` compares them |
-| Geometry is code, not model files            | About 2 kB compressed per exhibit, no asset licences, and shapes can be reviewed in a diff     | Organic shapes would be hard to author this way                     |
-| Plain three.js, no scene framework           | The scene is built once from data, so a component tree would add a layer and remove nothing    | The engine handles its own disposal and picking                     |
-| Exactly solved springs, no animation library | Every motion can be interrupted and reversed, and a slow frame cannot make it unstable         | There is no timeline tool for scripted sequences                    |
-| Frames are drawn on demand                   | No frames are drawn while a model is at rest                                                   | Every change of state has to wake the loop                          |
-| Pieces that move together share one mesh     | Together with removing repeated passes, took the house from 23 to 52 fps on the slowed profile | A merged piece cannot be selected on its own                        |
+| Decision                                     | Why                                                                                            | Cost                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Text is HTML first, 3D second                | Pages can be read and indexed without JavaScript or WebGL                                      | Two representations must agree, so `bun run validate` compares them                           |
+| Geometry is code, not model files            | 2 to 6 kB compressed per exhibit, no asset licences, and shapes can be reviewed in a diff      | Organic shapes are computed on the reader's device, so the heart opens slowly on a slow phone |
+| Plain three.js, no scene framework           | The scene is built once from data, so a component tree would add a layer and remove nothing    | The engine handles its own disposal and picking                                               |
+| Exactly solved springs, no animation library | Every motion can be interrupted and reversed, and a slow frame cannot make it unstable         | There is no timeline tool for scripted sequences                                              |
+| Frames are drawn on demand                   | No frames are drawn while a model is at rest                                                   | Every change of state has to wake the loop                                                    |
+| Pieces that move together share one mesh     | Together with removing repeated passes, took the house from 23 to 52 fps on the slowed profile | A merged piece cannot be selected on its own                                                  |
 
 [Architecture](docs/architecture.md) has the full reasoning and the failure behaviour.
 
@@ -61,7 +74,7 @@ bun run dev
 | `bun run lint`, `check`, `test`             | Lint, types, unit tests                                                |
 | `bun run validate`                          | Checks that text, sources and geometry agree                           |
 | `bun run e2e`                               | Browser journeys. Build first, then run `bunx playwright install` once |
-| `bun run measure [url]`                     | Frame rate, load time and transfer size                                |
+| `bun run measure [url] [slug...]`           | Frame rate, load time and transfer size                                |
 | `bun run new <slug> "<Title>" "<Category>"` | Starts a new exhibit                                                   |
 
 ## Where things are

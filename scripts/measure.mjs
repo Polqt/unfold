@@ -1,4 +1,5 @@
-// Real numbers for docs/verification.md: `node scripts/measure.mjs [url]`.
+// Real numbers for docs/verification.md: `node scripts/measure.mjs [url] [slug...]`.
+import { readdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const site = process.argv[2] ?? 'http://localhost:4517';
@@ -80,8 +81,11 @@ async function measure(slug, viewport, throttle) {
   };
 }
 
+const exhibits = readdirSync('src/exhibits', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 const rows = [];
-for (const slug of ['ballpoint-pen', 'brushed-dc-motor', 'timber-frame-house']) {
+for (const slug of process.argv.length > 3 ? process.argv.slice(3) : exhibits) {
   rows.push(await measure(slug, { width: 1440, height: 900 }, 1));
   rows.push(await measure(slug, { width: 390, height: 844 }, 4));
 }

@@ -16,6 +16,10 @@ No engine, page or navigation code changes.
 3. Build the shape in `geometry.ts`.
    Return one object per component id.
    Use `turned`, `tube`, `box` and `member`, and `merged` for pieces that move together.
+   Each separate mesh costs two draw calls in every frame, so merge pieces that share a finish.
+   For organic shapes, `sculpted` in `src/engine/sculpt.ts` meshes blended solids. It is asynchronous, so make the default export `async` and await each call.
+   Leave a hair of space, such as 0.004, between solids that touch. Without it their cut faces fight.
+   `grained` tells the wood finish which way the fibres run. `member` does this for you.
    Use `spread` when pieces of one part must separate, such as a pair of magnets.
 
 4. Fill in `manifest.ts`.
@@ -27,8 +31,10 @@ No engine, page or navigation code changes.
    | `stage` | When it travels, as a slice of the control from 0 to 1. Outer parts leave first |
    | `anchor` | Where the label's line touches the part |
    | `uncut` | Keeps solid shafts and balls whole in section |
+   | `enclosed` | Keeps an inner part dark until the object is opened, so an opening such as a pupil reads black |
    | `step` | When the part arrives in the build sequence |
    | `modes` | `unfold`, `cutaway`, `motion`, `build`. List only those that explain something |
+   | `view.portrait` | `upright` or `inverted` stands a long object on end in a tall window |
    | `fidelity` | What the model leaves out. Required, and shown to readers |
 
 5. Check, picture and record it.

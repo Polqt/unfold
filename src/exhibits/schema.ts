@@ -54,6 +54,8 @@ const component = z.strictObject({
   step: z.number().int().nonnegative().optional(),
   /** Drafting convention: solid shafts and balls are drawn whole in section views. */
   uncut: z.boolean().default(false),
+  /** Sits in the dark until the object is opened, like the inside of an eye. */
+  enclosed: z.boolean().default(false),
   summary: prose,
   purpose: prose,
   material: prose,
@@ -78,7 +80,7 @@ export const exhibitSchema = z
       azimuth: z.number(),
       elevation: z.number().min(-89).max(89),
       /** Long objects stand upright on tall screens. */
-      portrait: z.enum(['same', 'upright']).default('same'),
+      portrait: z.enum(['same', 'upright', 'inverted']).default('same'),
       /** Height of the surface that receives the shadow. */
       ground: z.number(),
     }),

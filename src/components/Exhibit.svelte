@@ -14,7 +14,9 @@ interface Props {
 const { exhibit, hero = false }: Props = $props();
 
 // Each exhibit's geometry is its own chunk, fetched with the engine once the page is up.
-const geometries = import.meta.glob<{ default: () => ExhibitModel }>('../exhibits/*/geometry.ts');
+const geometries = import.meta.glob<{ default: () => ExhibitModel | Promise<ExhibitModel> }>(
+  '../exhibits/*/geometry.ts',
+);
 
 const MODE_NAMES: Record<Mode, string> = {
   unfold: 'Unfold',
@@ -205,7 +207,6 @@ function onCanvasKey(e: KeyboardEvent) {
 // --- Annotations: laid out per frame, straight to the DOM ---
 
 const tall = () => canvas.clientHeight > canvas.clientWidth * 1.05 || exhibit.view.portrait === 'same';
-const LINE = 21;
 
 function measure() {
   if (!stage) return;
@@ -247,7 +248,7 @@ function annotate() {
     bottom: h - bottom + (column ? 0 : 26),
   };
   const placed = column
-    ? inColumn(labels, LINE, w - 12 - Math.max(0, ...widths), area)
+    ? inColumn(labels, w - 12 - Math.max(0, ...widths), area)
     : inRows(labels, widths, area, stage.extent());
 
   const shown = new Map(placed.map((p) => [p.id, p]));
@@ -278,8 +279,9 @@ onMount(() => {
         import('../engine/stage'),
         geometries[`../exhibits/${exhibit.slug}/geometry.ts`](),
       ]);
+      const model = await build();
       if (gone) return;
-      stage = new Stage(canvas, exhibit, build(), {
+      stage = new Stage(canvas, exhibit, model, {
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onHover: (id) => {
           if (id === hovered) return;
@@ -717,6 +719,8 @@ onMount(() => {
     font-stretch: 86%;
     line-height: 1.35;
     white-space: nowrap;
+    /* A mapmaker's halo: another label's leader stops short of the letters. */
+    text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 4px var(--paper);
     opacity: 0;
     transition: opacity var(--short) var(--ease-out);
   }
@@ -799,7 +803,7 @@ onMount(() => {
     display: flex;
     padding: 3px;
     border-radius: var(--r-outer);
-    background: rgb(58 49 40 / 0.085);
+    background: color-mix(in srgb, #3a3128 8.5%, var(--paper));
   }
   .modes button {
     min-height: 2.375rem;

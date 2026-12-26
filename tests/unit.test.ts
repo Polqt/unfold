@@ -1,10 +1,15 @@
+import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
-import { spreadOut } from '../src/engine/annotations';
-import { frameTime, Spring, staged } from '../src/engine/motion';
+import { inRows, spreadOut } from '../src/engine/annotations';
+import { blades, Flow, turned } from '../src/engine/geometry';
+import { frameTime, resist, Spring, staged } from '../src/engine/motion';
+import { carve, ellipsoid, sculpted } from '../src/engine/sculpt';
 import { coilCurrents, torque } from '../src/exhibits/brushed-dc-motor/commutation';
 import motor from '../src/exhibits/brushed-dc-motor/manifest';
 import { cite, plain } from '../src/exhibits/cite';
+import drawer from '../src/exhibits/dovetail-drawer/geometry';
 import { exhibitSchema } from '../src/exhibits/schema';
+import { drop } from '../src/exhibits/suspension-bridge/geometry';
 
 describe('manifest schema', () => {
   const broken = (edit: (m: any) => void) => {
@@ -77,6 +82,23 @@ test('labels never overlap, stay in order and stay in bounds', () => {
   expect(out[3] + 25).toBeLessThanOrEqual(300);
 });
 
+test('more labels than two rows hold still all fit, without touching', () => {
+  const area = { left: 60, right: 988, top: 100, bottom: 700 };
+  const widths = Array.from({ length: 23 }, (_, i) => 70 + ((i * 37) % 90));
+  const labels = widths.map((_, i) => ({ id: `${i}`, x: 500 + ((i * 53) % 400), y: 300 + ((i * 29) % 200) }));
+  const placed = inRows(labels, widths, area, [250, 550]);
+  expect(placed).toHaveLength(23);
+  const box = placed.map((p) => ({ x: p.lx, y: p.ly, w: widths[Number(p.id)] }));
+  for (const [i, a] of box.entries()) {
+    expect(a.x - a.w / 2).toBeGreaterThanOrEqual(area.left);
+    expect(a.x + a.w / 2).toBeLessThanOrEqual(area.right);
+    expect(a.y).toBeGreaterThanOrEqual(area.top);
+    expect(a.y).toBeLessThanOrEqual(area.bottom);
+    for (const b of box.slice(i + 1))
+      expect(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= 21).toBe(true);
+  }
+});
+
 test('the commutator always pushes the rotor the same way', () => {
   for (let deg = 0; deg < 360; deg += 0.5) {
     const theta = (deg * Math.PI) / 180;
@@ -93,4 +115,178 @@ test('citations become numbered references', () => {
     { text: ' Done.' },
   ]);
   expect(plain('Ink rolls.[^b]')).toBe('Ink rolls.');
+});
+
+test('a spring let go of at speed slows to a stop without turning back', () => {
+  const s = new Spring(0, 0.14);
+  s.velocity = 4;
+  s.coast(1.3);
+  let last = 0;
+  for (let i = 0; i < 240; i++) {
+    s.step(1 / 60);
+    expect(s.value).toBeGreaterThanOrEqual(last - 1e-9);
+    last = s.value;
+  }
+  expect(last).toBeCloseTo((4 * 1.3) / 6.64, 3);
+  s.velocity = 40;
+  s.coast(1.3, -1, 1);
+  expect(s.target).toBe(1);
+});
+
+test('resistance grows past a limit, stops, and never fights the way back', () => {
+  let v = 1;
+  for (let i = 0; i < 200; i++) v = resist(v, 0.05, -1, 1, 0.5);
+  expect(v).toBeGreaterThan(1.2);
+  expect(v).toBeLessThanOrEqual(1.5);
+  expect(resist(v, -0.1, -1, 1, 0.5)).toBeCloseTo(v - 0.1);
+});
+
+/** Signed volume, and directed edges by position, of an indexed geometry. */
+function solid(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position');
+  const index = [...(g.index?.array ?? Array(p.count).keys())];
+  const at = (v: number) => [p.getX(v), p.getY(v), p.getZ(v)].map((n) => Math.round(n * 1e4) + 0).join();
+  const edges = new Map<string, number>();
+  let volume = 0;
+  for (let i = 0; i < index.length; i += 3) {
+    const t = index.slice(i, i + 3);
+    const names = t.map(at);
+    // Triangles that collapse to a line at an axis or a sharp edge enclose nothing.
+    if (new Set(names).size < 3) continue;
+    for (let k = 0; k < 3; k++) {
+      const edge = `${names[k]}/${names[(k + 1) % 3]}`;
+      edges.set(edge, (edges.get(edge) ?? 0) + 1);
+    }
+    const [a, b, c] = t.map((v) => [p.getX(v), p.getY(v), p.getZ(v)]);
+    volume +=
+      (a[0] * (b[1] * c[2] - b[2] * c[1]) +
+        a[1] * (b[2] * c[0] - b[0] * c[2]) +
+        a[2] * (b[0] * c[1] - b[1] * c[0])) /
+      6;
+  }
+  return { edges, volume };
+}
+
+test('sculpted solids are closed, face outward and have the right volume', async () => {
+  const ball = ellipsoid([0, 0, 0], [1, 1, 1]);
+  const hollow = ellipsoid([0, 0, 0], [0.6, 0.6, 0.6]);
+  const { geometry: g } = await sculpted(
+    (x, y, z) => carve(ball(x, y, z), hollow(x, y, z), 0.01),
+    [-1.2, -1.2, -1.2],
+    [1.2, 1.2, 1.2],
+    0.08,
+  );
+  const { edges, volume } = solid(g);
+  for (const key of edges.keys()) expect(edges.has(key.split('/').reverse().join('/'))).toBe(true);
+  expect(volume).toBeCloseTo((4 / 3) * Math.PI * (1 - 0.216), 1);
+});
+
+test('turned curves shade smoothly and corners stay sharp', () => {
+  const arc = Array.from({ length: 13 }, (_, i): [number, number] => {
+    const a = (i / 12) * Math.PI;
+    return [-Math.cos(a), Math.sin(a)];
+  });
+  const n = turned(arc, undefined, 8).geometry.getAttribute('normal');
+  const p = turned(arc, undefined, 8).geometry.getAttribute('position');
+  for (let i = 0; i < n.count; i++) {
+    const dot = n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i) + n.getZ(i) * p.getZ(i);
+    if (Math.abs(p.getX(i)) < 0.9) expect(dot).toBeGreaterThan(0.99);
+  }
+});
+
+test('flow beads stay on their line and vanish at its ends', () => {
+  const flow = new Flow(
+    [
+      [0, 0, 0],
+      [1, 0, 0],
+      [2, 0, 0],
+    ],
+    4,
+    0.1,
+    'ink',
+  );
+  flow.run(0.1);
+  const x = [0, 1, 2, 3].map((i) => flow.instanceMatrix.array[i * 16 + 12]);
+  expect(x[0]).toBeCloseTo(0.2, 1);
+  expect(x[3]).toBeCloseTo(1.7, 1);
+});
+
+test('part-turned shells and blades are closed and face outward', () => {
+  const half = solid(
+    turned(
+      [
+        [0, 1],
+        [2, 1],
+        [2, 1.5],
+        [0, 1.5],
+      ],
+      undefined,
+      96,
+      [-Math.PI / 2, Math.PI / 2],
+    ).geometry,
+  );
+  expect(half.volume).toBeCloseTo(Math.PI * (2.25 - 1), 1);
+  const top = turned(
+    [
+      [0, 1],
+      [1, 1],
+      [1, 2],
+      [0, 2],
+    ],
+    undefined,
+    8,
+    [-1, 1],
+  ).geometry;
+  top.computeBoundingBox();
+  expect(top.boundingBox?.min.y).toBeGreaterThan(0.5);
+
+  const row = solid(
+    blades(5, 0, 1, 2, () => ({ chord: 0.3, stagger: 0.6, thickness: 0.1, camber: 0.05 })).geometry,
+  );
+  // A parabolic section fills two thirds of its chord times thickness.
+  const area = (2 / 3) * 0.3 * 0.03;
+  expect(row.volume).toBeGreaterThan(5 * area * 0.85);
+  expect(row.volume).toBeLessThan(5 * area * 1.05);
+  for (const { edges } of [half, row])
+    for (const key of edges.keys()) expect(edges.has(key.split('/').reverse().join('/'))).toBe(true);
+});
+
+test('a suspension bridge dips under a truck and rises elsewhere, because its cable does not stretch', () => {
+  for (const [a, lo, hi] of [
+    [-3.2, -5, 5],
+    [0, -5, 5],
+    [4.6, -5, 5],
+    [7, 5, 9.4],
+  ] as const) {
+    let area = 0;
+    let size = 0;
+    for (let x = lo; x < hi; x += 0.001) {
+      area += drop(x, a) * 0.001;
+      size += Math.abs(drop(x, a)) * 0.001;
+    }
+    expect(drop(a, a)).toBeGreaterThan(0);
+    expect(Math.abs(area)).toBeLessThan(size * 0.01);
+  }
+  expect(drop(7, 0)).toBe(0);
+});
+
+test('pins and tails fill the corners of the drawer without overlapping', () => {
+  const { parts } = drawer();
+  const volume = (...ids: string[]) => {
+    let sum = 0;
+    for (const id of ids)
+      parts[id].traverse((o) => {
+        if (o instanceof THREE.Mesh) sum += solid(o.geometry).volume;
+      });
+    return sum;
+  };
+  // Two corners each. The groove for the bottom runs through a tail and stays empty;
+  // everything else that is missing is hairline gaps between the boards.
+  const groove = 0.12 * 0.12 * 0.292;
+  const front = (volume('front-pins', 'blind-tails') / 2 + groove) / (0.42 * 0.3 * 1.5);
+  const back = (volume('back-pins', 'through-tails') / 2 + groove) / (0.3 * 0.3 * 1.5);
+  for (const filled of [front, back]) {
+    expect(filled).toBeGreaterThan(0.96);
+    expect(filled).toBeLessThan(1);
+  }
 });

@@ -291,14 +291,14 @@ const wattle = () =>
       const step = (b - a) / stakes;
       for (let i = 0; i < stakes; i++) {
         const u = a + (i + 0.5) * step;
-        out.push(member(wall.at(u, lo), wall.at(u, hi), 0.028, 0.028));
+        out.push(member(wall.at(u, lo), wall.at(u, hi), 0.024, 0.024));
       }
       const rods = Math.max(2, Math.round((hi - lo) / 0.1));
       for (let r = 0; r < rods; r++) {
         const y = lo + ((r + 0.5) * (hi - lo)) / rods;
         // Rods weave: each passes alternate sides of successive stakes.
         for (let i = 0; i < stakes; i++) {
-          const side = (i + r) % 2 ? 0.014 : -0.014;
+          const side = (i + r) % 2 ? 0.008 : -0.008;
           const u = a + i * step;
           out.push(member(wall.at(u, y, side), wall.at(u + step, y, side), 0.02, 0.012));
         }
@@ -312,7 +312,7 @@ const daub = () =>
     ...byWall(({ wall, a, b, lo, hi }) => {
       const [x, y, z] = wall.at((a + b) / 2, (lo + hi) / 2);
       const long = wall.span === L;
-      return [at(box(long ? b - a : 0.084, hi - lo, long ? 0.084 : b - a), x, y, z)];
+      return [at(box(long ? b - a : 0.092, hi - lo, long ? 0.092 : b - a), x, y, z)];
     }, 1.15),
     ...[-1, 1].map((side) => {
       // Gable triangles above the end tie beams.

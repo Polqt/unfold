@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import type { Stage } from '../src/engine/stage';
@@ -8,7 +9,9 @@ declare global {
   }
 }
 
-const EXHIBITS = ['brushed-dc-motor', 'ballpoint-pen', 'timber-frame-house'];
+const EXHIBITS = readdirSync('src/exhibits', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 const PAGES = ['/', '/collections', '/about', '/404', ...EXHIBITS.map((s) => `/objects/${s}`)];
 
 const errors: string[] = [];

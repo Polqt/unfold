@@ -14,7 +14,7 @@ for (const dir of readdirSync(root, { withFileTypes: true }).filter((d) => d.isD
   let model: ExhibitModel;
   try {
     exhibit = exhibitSchema.parse((await import(new URL(`${dir.name}/manifest.ts`, root).href)).default);
-    model = (await import(new URL(`${dir.name}/geometry.ts`, root).href)).default();
+    model = await (await import(new URL(`${dir.name}/geometry.ts`, root).href)).default();
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
     continue;
