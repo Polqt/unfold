@@ -112,7 +112,7 @@ The journeys cover keyboard-only use, reduced motion, pages without JavaScript o
 | Transfer per exhibit   | 301 to 375 kB        | 301 to 375 kB                          |
 
 These come from one run each on a desktop computer whose GPU was also running a game, not from a real phone.
-On the slowed profile the heart takes 11.6 seconds to appear; its still picture and text are there meanwhile.
+On the slowed profile the heart takes 11.6 seconds to appear; until then the stage is empty, with only the text to read.
 [Verification](docs/verification.md) has the method, the variation between runs and the failures found on the way.
 
 ## Known limits

@@ -108,7 +108,7 @@ No frames were drawn while a model was at rest.
 
 ## Known limits
 
-- The heart takes 11.6 seconds to appear on the slowed profile, because its surfaces are computed in the browser. The still picture and all text are there meanwhile.
+- The heart takes 11.6 seconds to appear on the slowed profile, because its surfaces are computed in the browser. Until then the stage is empty and only the text can be read. The still picture appears only without JavaScript or when the model cannot be shown.
 - Nothing was tested on a real phone, or by a screen reader user. Automated rules find only some accessibility problems.
 - The text was drafted with AI from the listed sources. No specialist has reviewed it.
 - Many of the sources are Wikipedia articles.
