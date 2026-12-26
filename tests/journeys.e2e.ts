@@ -277,12 +277,12 @@ const SIZES = [
   [1920, 1080],
 ];
 for (const [width, height] of SIZES) {
-  test(`fits ${width} by ${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    for (const path of PAGES) {
+  for (const path of PAGES) {
+    test(`fits ${width} by ${height}: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await page.goto(path);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(wide, path).toBeLessThanOrEqual(0);
+      expect(wide).toBeLessThanOrEqual(0);
       const small = await page
         .locator('button:visible, .exhibit input:visible, nav a:visible')
         .evaluateAll((els) =>
@@ -295,9 +295,9 @@ for (const [width, height] of SIZES) {
             .filter(({ r }) => r.width < 24 || r.height < 24)
             .map(({ name, r }) => `${name} ${Math.round(r.width)}x${Math.round(r.height)}`),
         );
-      expect(small, `${path}: targets under 24px`).toEqual([]);
-    }
-  });
+      expect(small, 'targets under 24px').toEqual([]);
+    });
+  }
 }
 
 for (const path of [...PAGES, '/objects/brushed-dc-motor#commutator']) {
@@ -312,6 +312,8 @@ for (const path of [...PAGES, '/objects/brushed-dc-motor#commutator']) {
 }
 
 test('every link inside the site leads somewhere', async ({ page, request }) => {
+  // The links are in the HTML, so the models need not be built.
+  await page.route(/\.js$/, (route) => route.abort());
   const seen = new Set<string>();
   for (const path of PAGES) {
     await page.goto(path);
@@ -322,10 +324,14 @@ test('every link inside the site leads somewhere', async ({ page, request }) => 
       ))
       seen.add(href);
   }
+  const pages = new Map<string, string>();
   for (const href of seen) {
     const url = new URL(href);
-    const response = await request.get(url.pathname);
-    expect(response.status(), href).toBe(200);
-    if (url.hash) expect(await response.text(), href).toContain(`id="${url.hash.slice(1)}"`);
+    if (!pages.has(url.pathname)) {
+      const response = await request.get(url.pathname);
+      expect(response.status(), href).toBe(200);
+      pages.set(url.pathname, await response.text());
+    }
+    if (url.hash) expect(pages.get(url.pathname), href).toContain(`id="${url.hash.slice(1)}"`);
   }
 });
