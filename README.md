@@ -116,14 +116,13 @@ CI runs lint, types, unit tests, validation, the build and the browser journeys 
 The journeys cover keyboard-only use, reduced motion, pages without JavaScript or WebGL, a lost graphics context, eight screen sizes from 320 to 1920 pixels, and automated accessibility rules.
 They also open every light model on a small screen, and check links to an exact view, the content security policy and the sitemap.
 
-| Measured on a local build | Desktop, 1440 by 900 | Phone-sized screen, CPU slowed 4 times |
+| Measured on the live site | Desktop, 1440 by 900 | Phone-sized screen, CPU slowed 4 times |
 | ------------------------- | -------------------- | -------------------------------------- |
-| Average frame rate        | 60 fps               | 48 to 57 fps                           |
-| Model ready               | 0.3 to 1.4 s         | 1.0 to 2.5 s                           |
-| Transfer per exhibit      | 421 to 504 kB        | 421 to 504 kB                          |
+| Average frame rate        | 60 fps               | 51 to 60 fps                           |
+| Model ready               | 0.6 to 1.7 s         | 1.5 to 2.9 s                           |
+| Transfer per exhibit      | 425 to 505 kB        | 425 to 505 kB                          |
 
 These cover the nine in-depth exhibits, one run each, on a desktop computer and not on a real phone.
-The files came from the same computer, so the times leave out the network.
 [Verification](docs/verification.md) has the method, the variation between runs and the failures found on the way.
 
 ## Known limits

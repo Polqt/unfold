@@ -619,13 +619,18 @@ test('every link inside the site leads somewhere', async ({ page, request }) => 
       seen.add(href);
   }
   const pages = new Map<string, string>();
+  const paths = [...new Set([...seen].map((href) => new URL(href).pathname))];
+  // Eight at a time: one by one, 258 pages over the internet outlast the test.
+  for (let i = 0; i < paths.length; i += 8)
+    await Promise.all(
+      paths.slice(i, i + 8).map(async (path) => {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        pages.set(path, await response.text());
+      }),
+    );
   for (const href of seen) {
     const url = new URL(href);
-    if (!pages.has(url.pathname)) {
-      const response = await request.get(url.pathname);
-      expect(response.status(), href).toBe(200);
-      pages.set(url.pathname, await response.text());
-    }
     if (url.hash) expect(pages.get(url.pathname), href).toContain(`id="${url.hash.slice(1)}"`);
   }
 });

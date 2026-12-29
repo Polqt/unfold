@@ -1,7 +1,11 @@
 # Verification
 
-Checked on 2026-12-30 on a local production build, served by `astro preview` on one Windows desktop.
-The production results below are from the version of 2026-12-27, commit `0967a21`.
+Checked on 2026-12-30 on one Windows desktop, on a local production build and then on https://unfold-world.pages.dev, deployed from commit `f43dde4`.
+
+Against production the browser journeys passed 247 of 248.
+The one failure was the link check, which fetched 258 pages one by one and ran out of its 30 seconds.
+No link was broken: every page in the sitemap answered 200.
+The test now fetches eight pages at a time, and passed 3 times out of 3 against production.
 
 ## Checks
 
@@ -15,7 +19,7 @@ The production results below are from the version of 2026-12-27, commit `0967a21
 | Browser journeys, Chromium | `bun run e2e` | 242 of 242 |
 | Browser journeys, Firefox and WebKit | `bun run e2e` | 6 of 6 |
 
-The last run on GitHub Actions, [run 51974880862](https://github.com/Polqt/unfold/actions/runs/51974880862), was for the older version.
+On GitHub Actions, [run 52563743989](https://github.com/Polqt/unfold/actions/runs/52563743989) passed every check for commit `f43dde4`.
 
 The journeys cover:
 
@@ -119,13 +123,43 @@ It has not happened again, and the cause was not confirmed.
 
 ## Performance
 
-### This build, on 2026-12-30
+### In production, on 2026-12-30
+
+Measured with `bun run measure https://unfold-world.pages.dev` in headless Chromium on one Windows desktop, one run each.
+The phone rows are the same computer with a 390 by 844 screen at 3x and the CPU slowed 4 times.
+They are not measurements from a phone.
+
+| Exhibit | Screen | Average fps | p95 frame | Largest paint | Model ready | Transfer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pen | 1440 by 900 | 60 | 16.7 ms | 632 ms | 1.7 s | 462 kB |
+| Motor | 1440 by 900 | 60 | 16.7 ms | 320 ms | 0.6 s | 474 kB |
+| House | 1440 by 900 | 60 | 16.7 ms | 380 ms | 0.7 s | 504 kB |
+| Heart | 1440 by 900 | 60 | 16.8 ms | 540 ms | 1.4 s | 505 kB |
+| Eye | 1440 by 900 | 60 | 16.8 ms | 384 ms | 1.6 s | 486 kB |
+| Turbofan | 1440 by 900 | 60 | 16.8 ms | 568 ms | 1.0 s | 463 kB |
+| Processor and cooler | 1440 by 900 | 60 | 16.8 ms | 404 ms | 1.0 s | 487 kB |
+| Bridge | 1440 by 900 | 60 | 16.7 ms | 268 ms | 0.7 s | 491 kB |
+| Drawer | 1440 by 900 | 60 | 16.7 ms | 480 ms | 0.9 s | 425 kB |
+| Pen | phone, slowed | 59 | 16.8 ms | 712 ms | 1.5 s | 462 kB |
+| Motor | phone, slowed | 51 | 33.4 ms | 832 ms | 1.9 s | 474 kB |
+| House | phone, slowed | 55 | 33.4 ms | 736 ms | 2.0 s | 503 kB |
+| Heart | phone, slowed | 56 | 33.3 ms | 656 ms | 2.4 s | 505 kB |
+| Eye | phone, slowed | 57 | 33.3 ms | 864 ms | 2.7 s | 486 kB |
+| Turbofan | phone, slowed | 60 | 16.8 ms | 704 ms | 2.5 s | 463 kB |
+| Processor and cooler | phone, slowed | 58 | 16.8 ms | 768 ms | 2.9 s | 488 kB |
+| Bridge | phone, slowed | 54 | 33.3 ms | 500 ms | 1.9 s | 491 kB |
+| Drawer | phone, slowed | 55 | 33.3 ms | 892 ms | 1.8 s | 425 kB |
+
+No frames were drawn while a model was at rest.
+The local runs below were slower in frames per second for most slowed rows, so differences of a few frames are noise.
+
+### The same build locally, on 2026-12-30
 
 Measured with `bun run measure http://localhost:4600` in headless Chromium on the same desktop, one run each, with the GPU otherwise idle.
 The phone rows are the same computer with a 390 by 844 screen at 3x and the CPU slowed 4 times.
 They are not measurements from a phone.
 The files came from the same computer, so the largest paint and the time until the model is ready leave out the network.
-Do not compare those two columns with the older table below, which was measured over the internet.
+Do not compare those two columns with the production tables, which were measured over the internet.
 
 | Exhibit | Screen | Average fps | p95 frame | Largest paint | Model ready | Transfer |
 | --- | --- | --- | --- | --- | --- | --- |
