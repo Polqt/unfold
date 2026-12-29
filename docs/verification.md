@@ -1,37 +1,81 @@
 # Verification
 
-Checked on 2026-12-27 against https://unfold-world.pages.dev, deployment `3cae9617`, built from commit `0967a21`.
+Checked on 2026-12-30 on a local production build, served by `astro preview` on one Windows desktop.
+The production results below are from the version of 2026-12-27, commit `0967a21`.
 
 ## Checks
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Lint | `bun run lint` | Pass |
-| Types | `bun run check` | Pass, 0 errors, 0 warnings |
-| Unit tests | `bun run test` | 26 of 26 |
-| Text, sources and geometry agree | `bun run validate` | 9 exhibits valid |
-| Production build | `bun run build` | 13 pages |
-| Browser journeys, local build | `bun run e2e` | 143 of 143 |
-| Browser journeys, production | `SITE=<url> bun run e2e` | 143 of 143 |
-| All of the above except production, on GitHub Actions | [run 51974880862](https://github.com/Polqt/unfold/actions/runs/51974880862) | Pass |
+| Types | `bun run check` | Pass, 0 errors |
+| Unit tests | `bun run test` | 274 of 274 |
+| Text, sources and geometry agree | `bun run validate` | 9 exhibits and 246 light models valid |
+| Production build | `bun run build` | 259 pages |
+| Browser journeys, Chromium | `bun run e2e` | 242 of 242 |
+| Browser journeys, Firefox and WebKit | `bun run e2e` | 6 of 6 |
+
+The last run on GitHub Actions, [run 51974880862](https://github.com/Polqt/unfold/actions/runs/51974880862), was for the older version.
 
 The journeys cover:
 
-- selecting every part of every exhibit
+- selecting every part of the nine in-depth exhibits
+- every light model, opened, closed, cut and drawn flat on a small screen
 - taking apart and reassembling, including when interrupted
+- the parts of one long object, the katana, staying inside the canvas while the camera moves
 - mode changes in any order, and isolating a part
 - the construction sequence
+- links that open an exact view, including links with nonsense in them
+- the sitemap, the content security policy and every internal link
 - keyboard-only use and reduced motion
 - no JavaScript, no WebGL, and a graphics context that is lost and returned
-- the layout of every page at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
-- automated accessibility rules (axe) on every page
-- every internal link
+- the layout of 17 pages at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
+- automated accessibility rules (axe) on 28 page states
 
-Firefox and WebKit run the two main journeys.
+Firefox and WebKit run the three main journeys.
 Chromium runs all of them.
-Of the 143 tests, 104 are the layout checks: 13 pages at 8 sizes each.
+Of the 248 tests, 136 are the layout checks: 17 pages at 8 sizes each.
+The light models share one page template, so the layout checks at eight sizes take a few of them and not all 246.
 
 ## Failures found on the way
+
+### The heart was slow to appear
+
+The surfaces of the heart are computed in the browser, and that work blocked the page.
+It now runs in up to four workers, with the old path kept for browsers that cannot start them.
+The two were compared on the same build, five loads each, taken in turn:
+
+| Median time until the heart is ready | Without workers | With workers |
+| --- | --- | --- |
+| 1440 by 900 | 784 ms | 467 ms |
+| 390 by 844, CPU slowed 4 times | 4055 ms | 1563 ms |
+
+On the slowed profile the longest time the page could not respond fell from about 3 s to 0.7 s.
+The slowdown applies to the page and not to the workers, so a slow phone will gain less than the second row shows.
+The exhibit now shows its picture until the model is ready, so the stage is no longer empty.
+
+### Parts left the canvas while coming apart
+
+At full slider some parts went up to 94 pixels past the edge.
+There were two causes.
+The parts settled in 0.45 s and the camera in 0.9 s, so the parts arrived first.
+The camera also stood 3% too close for the finished layout.
+The camera now follows the parts and the distance is computed from their real extent.
+A test follows the parts of the katana, the worst case, on every frame.
+
+On a phone held sideways, 21 objects still reached 5 to 23 pixels behind the title or the controls.
+The camera kept at least 30% of the canvas free for the model, more than a short screen has left, and it ignored that the free space is off centre.
+The fit now uses the exact free space, off centre, with a floor of 15%.
+A sweep of all 255 objects at full slider found none over an edge at 667 by 375 and at 320 by 640.
+At 844 by 390 two objects, the floppy disk and the slide rule, touch the edge of the plate by about 1 pixel.
+A test covers four of the worst cases.
+
+### The last frame was not quite the final one
+
+The keyboard test failed about half of the time, with the camera 0.01 units from where it started.
+The loop drew the last frame and only then moved the springs to their exact targets.
+It now does this before drawing.
+The test passed 12 times out of 12 with a tolerance of 0.000001.
 
 ### A lost graphics context
 
@@ -75,7 +119,47 @@ It has not happened again, and the cause was not confirmed.
 
 ## Performance
 
-Measured on production with `bun run measure <url>` in headless Chromium on one Windows desktop with a GPU, one run each.
+### This build, on 2026-12-30
+
+Measured with `bun run measure http://localhost:4600` in headless Chromium on the same desktop, one run each, with the GPU otherwise idle.
+The phone rows are the same computer with a 390 by 844 screen at 3x and the CPU slowed 4 times.
+They are not measurements from a phone.
+The files came from the same computer, so the largest paint and the time until the model is ready leave out the network.
+Do not compare those two columns with the older table below, which was measured over the internet.
+
+| Exhibit | Screen | Average fps | p95 frame | Largest paint | Model ready | Transfer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pen | 1440 by 900 | 60 | 16.7 ms | 292 ms | 1.4 s | 458 kB |
+| Motor | 1440 by 900 | 60 | 16.8 ms | 108 ms | 0.4 s | 472 kB |
+| House | 1440 by 900 | 60 | 16.8 ms | 124 ms | 0.4 s | 503 kB |
+| Heart | 1440 by 900 | 60 | 16.7 ms | 104 ms | 0.6 s | 504 kB |
+| Eye | 1440 by 900 | 60 | 16.8 ms | 112 ms | 1.2 s | 485 kB |
+| Turbofan | 1440 by 900 | 60 | 16.8 ms | 116 ms | 0.5 s | 463 kB |
+| Processor and cooler | 1440 by 900 | 60 | 16.8 ms | 120 ms | 0.6 s | 487 kB |
+| Bridge | 1440 by 900 | 60 | 16.7 ms | 116 ms | 0.4 s | 489 kB |
+| Drawer | 1440 by 900 | 60 | 16.7 ms | 124 ms | 0.3 s | 421 kB |
+| Pen | phone, slowed | 56 | 33.3 ms | 472 ms | 1.3 s | 458 kB |
+| Motor | phone, slowed | 56 | 33.3 ms | 340 ms | 1.4 s | 472 kB |
+| House | phone, slowed | 51 | 33.4 ms | 372 ms | 1.7 s | 503 kB |
+| Heart | phone, slowed | 52 | 33.4 ms | 408 ms | 1.7 s | 504 kB |
+| Eye | phone, slowed | 57 | 33.2 ms | 364 ms | 2.2 s | 485 kB |
+| Turbofan | phone, slowed | 48 | 33.4 ms | 420 ms | 2.3 s | 463 kB |
+| Processor and cooler | phone, slowed | 55 | 33.3 ms | 312 ms | 2.5 s | 487 kB |
+| Bridge | phone, slowed | 51 | 33.4 ms | 376 ms | 1.9 s | 489 kB |
+| Drawer | phone, slowed | 56 | 33.3 ms | 396 ms | 1.0 s | 421 kB |
+
+None of the nine holds a steady 60 fps when slowed; the turbofan is the lowest at 48.
+On 2026-12-29 two light models, the katana and the umbrella, gave 59 to 60 fps in both profiles.
+No frames were drawn while a model was at rest.
+
+Pages transfer 421 to 504 kB, against 301 to 375 kB before the redesign.
+A day earlier it was 514 to 706 kB, mostly because of the pictures of the three objects suggested below the model.
+Those now come in a second, smaller size.
+They load lazily, and the model does not wait for them.
+
+### The older version, in production on 2026-12-27
+
+Measured on production, before the light models and the redesign, with `bun run measure <url>` in headless Chromium on one Windows desktop with a GPU, one run each.
 The phone rows are the same computer with a 390 by 844 screen at 3x and the CPU slowed 4 times.
 They are not measurements from a phone.
 A game was running and the GPU was 50 to 64% busy before each run, so an idle computer may do better.
@@ -108,10 +192,10 @@ No frames were drawn while a model was at rest.
 
 ## Known limits
 
-- The heart takes 11.6 seconds to appear on the slowed profile, because its surfaces are computed in the browser. Until then the stage is empty and only the text can be read. The still picture appears only without JavaScript or when the model cannot be shown.
+- On a phone held sideways at 844 by 390, the floppy disk and the slide rule reach about 1 pixel past the edge of the plate at full slider.
 - Nothing was tested on a real phone, or by a screen reader user. Automated rules find only some accessibility problems.
 - The text was drafted with AI from the listed sources. No specialist has reviewed it.
 - Many of the sources are Wikipedia articles.
 - The models are simplified, and each exhibit says how.
 - Mobbin was viewed with a free account, which shows only part of its library. Awwwards was not visited.
-- The site sends a `frame-ancestors` policy but not a full content security policy.
+- The text of the in-depth exhibits was checked against its sources in part. Most light models were not. [The fact check](research/fact-check.md) lists what was covered.

@@ -17,6 +17,8 @@
     "new": "bun scripts/new-exhibit.ts",
     "measure": "node scripts/measure.mjs",
     "thumbs": "node scripts/thumbs.mjs",
+    "logo": "node scripts/logo.mjs",
+    "shots": "node scripts/shots.mjs",
     "e2e": "playwright test",
     "deploy": "astro build && bunx wrangler@4 pages deploy --branch main"
   },

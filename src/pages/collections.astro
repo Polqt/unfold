@@ -1,20 +1,19 @@
 ---
 import Collection from '../components/Collection.astro';
-import { exhibits } from '../exhibits';
-import { plain } from '../exhibits/cite';
+import PartIndex from '../components/PartIndex.astro';
+import { objects } from '../exhibits';
 import { CATEGORIES } from '../exhibits/schema';
 import Page from '../layouts/Page.astro';
 
 // Only categories with something in them.
-const categories = CATEGORIES.filter((c) => exhibits.some((e) => e.category === c));
-const parts = exhibits
-  .flatMap((e) => e.components.map((c) => ({ ...c, exhibit: e })))
-  .sort((a, b) => a.name.localeCompare(b.name));
+const categories = CATEGORIES.filter((c) => objects.some((o) => o.category === c));
+const parts = objects.reduce((sum, o) => sum + o.components.length, 0);
 ---
 
 <Page title="Collections: Unfold" description="Every object in the museum, and an index of every part inside them.">
   <div class="page">
-    <h1>Collections</h1>
+    <h1 class="loud">Collections</h1>
+    <p class="tally">{objects.length} objects, {parts} parts inside them</p>
     <form role="search" action="/collections">
       <label class="visually-hidden" for="q">Search objects and parts</label>
       <input id="q" name="q" type="search" placeholder="Search objects and parts" autocomplete="off" />
@@ -30,24 +29,12 @@ const parts = exhibits
       <Collection />
     </section>
 
-    <section aria-labelledby="index" data-group>
-      <h2 id="index">Index of parts</h2>
+    <details data-group id="parts">
+      <summary><h2>Index of parts</h2></summary>
       <ul class="index">
-        {
-          parts.map((p) => (
-            <li
-              data-category={p.exhibit.category}
-              data-text={`${p.name} ${p.exhibit.title} ${plain(p.summary)}`.toLowerCase()}
-            >
-              <a href={`/objects/${p.exhibit.slug}#${p.id}`}>
-                <span>{p.name}</span>
-                <span class="note">{p.exhibit.title}</span>
-              </a>
-            </li>
-          ))
-        }
+        <PartIndex />
       </ul>
-    </section>
+    </details>
 
     <p id="none" hidden>
       Nothing matches that search. <button type="button" id="clear">Show everything</button>
@@ -58,7 +45,20 @@ const parts = exhibits
 <script>
   const input = document.querySelector<HTMLInputElement>('#q');
   const form = document.querySelector('form');
-  const items = [...document.querySelectorAll<HTMLElement>('[data-text]')];
+  // A part has the category and the colour of the object it came out of, whose tile has them.
+  const tiles = new Map(
+    [...document.querySelectorAll<HTMLElement>('.collection [data-object]')].map((a) => [a.dataset.object, a]),
+  );
+  const items = [...document.querySelectorAll<HTMLElement>('[data-text]')].map((el) => {
+    const slug = el.querySelector('a')?.pathname.split('/').pop();
+    const tile = tiles.get(slug);
+    return {
+      el,
+      tile,
+      category: tile?.closest('li')?.dataset.category,
+      text: `${el.textContent} ${el.dataset.text}`.toLowerCase(),
+    };
+  });
   const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
   const params = new URLSearchParams(location.search);
   let category = filters.some((f) => f.dataset.filter === params.get('category')) ? params.get('category') : '';
@@ -68,8 +68,8 @@ const parts = exhibits
     let found = 0;
     for (const item of items) {
       const hit =
-        (!category || item.dataset.category === category) && words.every((w) => item.dataset.text?.includes(w));
-      item.hidden = !hit;
+        (!category || item.category === category) && words.every((w) => item.text.includes(w));
+      item.el.hidden = !hit;
       if (hit) found++;
     }
     for (const g of document.querySelectorAll<HTMLElement>('[data-group]')) {
@@ -78,6 +78,9 @@ const parts = exhibits
     for (const f of filters) f.setAttribute('aria-pressed', String(f.dataset.filter === category));
     const none = document.querySelector<HTMLElement>('#none');
     if (none) none.hidden = found > 0;
+    // A search looks inside the objects too, so its answers must not hide behind a closed index.
+    const index = document.querySelector<HTMLDetailsElement>('#parts');
+    if (index) index.open = Boolean(category || words.length);
     const query = new URLSearchParams();
     if (input?.value) query.set('q', input.value);
     if (category) query.set('category', category);
@@ -85,6 +88,17 @@ const parts = exhibits
     const status = document.querySelector('#status');
     if (status) status.textContent = `${found} ${found === 1 ? 'result' : 'results'}`;
   }
+
+  // The index starts closed, and its colours can wait until somebody opens it.
+  document.querySelector('#parts')?.addEventListener(
+    'toggle',
+    () => {
+      for (const { el, tile } of items) {
+        if (tile && !el.contains(tile)) el.style.setProperty('--tint', getComputedStyle(tile).getPropertyValue('--tint'));
+      }
+    },
+    { once: true },
+  );
 
   if (input) input.value = params.get('q') ?? '';
   input?.addEventListener('input', apply);
@@ -106,53 +120,64 @@ const parts = exhibits
 
 <style>
   .page {
-    padding: var(--s5) var(--edge) var(--s8);
+    padding: var(--s7) var(--edge) 0;
+  }
+  h1 {
+    text-align: left;
+  }
+  .tally {
+    margin-top: var(--s4);
+    font-size: var(--t-lead);
+    color: var(--ink-2);
   }
   form {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s3) var(--s6);
-    margin-top: var(--s5);
+    gap: var(--s4) var(--s5);
+    margin-top: var(--s6);
   }
   input {
     flex: 1 1 16rem;
     max-width: 26rem;
     min-width: 0;
-    height: 3rem;
-    padding: 0;
-    font-size: var(--t-lead);
-    background: none;
+    height: 3.5rem;
+    padding: 0 var(--s5);
+    font-size: 1.0625rem;
+    background: var(--sheet);
     border: 0;
-    border-bottom: 1px solid var(--ink);
-    border-radius: 0;
+    border-radius: var(--r-pill);
   }
   input::placeholder {
     color: var(--ink-2);
     opacity: 1;
   }
   input:focus-visible {
-    outline: none;
-    border-bottom-color: var(--accent);
-    box-shadow: 0 1px 0 var(--accent);
+    border-radius: var(--r-pill);
   }
   .filter {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--s5);
+    gap: var(--s2);
   }
   .filter button {
     min-height: var(--tap);
-    /* Wider to press, not to look at. */
-    padding-inline: 0.3rem;
-    margin-inline: -0.3rem;
-    color: var(--ink-2);
-    text-decoration: underline 1px transparent;
-    text-underline-offset: 0.35em;
+    padding-inline: 0.875rem;
+    border-radius: var(--r-pill);
+    background: var(--sheet);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition:
+      transform var(--quick) var(--ease-out),
+      background-color var(--quick) ease,
+      color var(--quick) ease;
+  }
+  .filter button:active {
+    transform: scale(0.97);
   }
   .filter button[aria-pressed='true'] {
-    color: var(--ink);
-    text-decoration-color: currentColor;
+    background: var(--ink);
+    color: var(--paper);
   }
   :global(html:not(.js)) form {
     display: none;
@@ -160,24 +185,46 @@ const parts = exhibits
   section {
     margin-top: var(--s7);
   }
+  details {
+    margin-top: var(--s9);
+  }
+  summary {
+    cursor: pointer;
+    font-size: var(--t-title);
+  }
+  summary h2 {
+    display: inline;
+  }
   h2 {
-    margin-bottom: var(--s4);
+    margin-bottom: var(--s5);
   }
   .index {
+    margin-top: var(--s5);
     columns: 17rem;
     column-gap: var(--s5);
   }
-  .index li {
+  .index :global(li) {
     break-inside: avoid;
   }
-  .index a {
+  .index :global(a) {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: var(--s3);
     min-height: var(--tap);
     border-bottom: 1px solid var(--rule);
     text-decoration: none;
+  }
+  /* The colour of the object it came out of. */
+  .index :global(a::before) {
+    content: '';
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: var(--r-pill);
+    background: var(--tint);
+  }
+  .index :global(span:first-child) {
+    margin-right: auto;
   }
   #none {
     margin-top: var(--s7);
@@ -187,11 +234,24 @@ const parts = exhibits
     min-height: var(--tap);
   }
   @media (hover: hover) and (pointer: fine) {
-    .filter button:hover {
-      color: var(--ink);
+    .filter button[aria-pressed='false']:hover {
+      background: var(--rule);
     }
-    .index a:hover {
+    .index :global(a:hover) {
       color: var(--accent);
+    }
+  }
+  /* On a phone the filters are one row that scrolls to both edges. */
+  @media (max-width: 599px) {
+    .filter {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--edge));
+      padding: 3px var(--edge);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter button {
+      flex: none;
     }
   }
 </style>

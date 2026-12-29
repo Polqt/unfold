@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { Component, Exhibit, Mode } from '../exhibits/schema';
+import type { Mode, Shown, ShownPart } from '../exhibits/schema';
 import { type Finish, finishes } from './finishes';
 import type { ExhibitModel } from './geometry';
 import { clamp, frameTime, resist, Spring, smooth, staged } from './motion';
@@ -9,12 +9,18 @@ const INK = new THREE.Color(0x23221f);
 const ACCENT = new THREE.Color(0x2340c7);
 const FOV = 26;
 const RAD = Math.PI / 180;
+/** The sides a drawing can show, as directions in the object's own frame. */
+export const FACES = { front: [0, 0, 1], side: [1, 0, 0], top: [0, 1, 0] } as const;
+export type Face = keyof typeof FACES;
 /** Limits of the camera: elevation in radians, and zoom as a logarithm so both ways feel alike. */
 const TILT = [-85 * RAD, 88 * RAD] as const;
 const ZOOM = [Math.log(0.35), Math.log(3)] as const;
 
+/** How near the camera is, as a share of its normal distance. */
+const lens = (flat: number) => 1 - 0.985 * clamp(flat);
+
 interface Part {
-  spec: Component;
+  spec: ShownPart;
   node: THREE.Group;
   meshes: { mesh: THREE.Mesh; rest: THREE.Vector3; box: THREE.Box3; spread?: THREE.Vector3 }[];
   surfaces: { material: THREE.MeshStandardMaterial; opacity: number; color: THREE.Color }[];
@@ -124,6 +130,10 @@ export class Stage {
   private aim = [new Spring(0, 0.9), new Spring(0, 0.9), new Spring(0, 0.9)];
   /** Moves the subject to the middle of the area the interface leaves free. */
   private shift = [new Spring(0, 0.9), new Spring(0, 0.9)];
+  /** From the object, at 0, to a drawing of it, at 1: a very long lens, plain colours and no shadow. */
+  private flat = new Spring(0, 0.6);
+  private flatUniform = { value: 0 };
+  private face: Face = 'front';
   private springs: Spring[];
   /** The springs that change the object itself, as opposed to how it is seen. */
   private shape: Spring[];
@@ -131,7 +141,7 @@ export class Stage {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    readonly exhibit: Exhibit,
+    readonly exhibit: Shown,
     private model: ExhibitModel,
     private options: StageOptions,
   ) {
@@ -197,6 +207,7 @@ export class Stage {
       this.azimuth,
       this.elevation,
       this.zoom,
+      this.flat,
       this.aside,
       this.scale,
       ...this.aim,
@@ -231,9 +242,11 @@ export class Stage {
   }
 
   setMode(mode: Mode) {
+    const drawn = this.mode === 'flat';
     this.mode = mode;
     this.explode.settle = 0.9;
-    if (mode !== 'unfold') this.explode.target = 0;
+    // A drawing can be of the parts laid out, so it leaves them where they are.
+    if (mode !== 'unfold' && mode !== 'flat') this.explode.target = 0;
     const cutting = mode === 'cutaway' || (mode === 'motion' && this.model.motion?.cutaway);
     this.cut.target = cutting ? 1 : 0;
     if (cutting && this.exhibit.cutaway) this.cutAt.target = this.exhibit.cutaway.initial;
@@ -242,6 +255,16 @@ export class Stage {
     this.zoom.target = 1;
     this.emphasise();
     this.frame();
+    if (mode === 'flat') this.setFlat(1);
+    else if (drawn) this.setFlat(0);
+  }
+
+  /** Turns to the chosen side as it flattens, and back to the opening view as it regains depth. */
+  setFlat(value: number, face = this.face) {
+    this.face = face;
+    this.flat.target = clamp(value);
+    this.azimuth.settle = this.elevation.settle = this.flat.settle;
+    this.resetView();
   }
 
   setCut(value: number) {
@@ -302,10 +325,24 @@ export class Stage {
   }
 
   resetView() {
-    const { azimuth, elevation } = this.exhibit.view;
+    const { view } = this.exhibit;
     const turn = 2 * Math.PI;
-    this.azimuth.target = azimuth * RAD + Math.round((this.azimuth.value - azimuth * RAD) / turn) * turn;
-    this.elevation.target = elevation * RAD;
+    let azimuth = view.azimuth * RAD;
+    let elevation = view.elevation * RAD;
+    if (this.flat.target > 0) {
+      const to = new THREE.Vector3(...FACES[this.face]);
+      // The side already in view, so that the turn is short.
+      if (this.face === 'side' && azimuth < 0) to.negate();
+      // A long object may be standing on end.
+      to.applyAxisAngle(new THREE.Vector3(0, 0, 1), this.roll.target);
+      const level = Math.hypot(to.x, to.z) > 1e-6;
+      azimuth += ((level ? Math.atan2(to.x, to.z) : 0) - azimuth) * this.flat.target;
+      // Not quite overhead, where up has no meaning.
+      const tilt = clamp(Math.asin(clamp(to.y, -1, 1)), -89.9 * RAD, 89.9 * RAD);
+      elevation += (tilt - elevation) * this.flat.target;
+    }
+    this.azimuth.target = azimuth + Math.round((this.azimuth.value - azimuth) / turn) * turn;
+    this.elevation.target = elevation;
     this.zoom.target = 1;
     this.frame();
   }
@@ -501,6 +538,7 @@ export class Stage {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uCut = this.cutUniform;
       shader.uniforms.uHatch = this.hatchUniform;
+      shader.uniforms.uFlat = this.flatUniform;
       shader.uniforms.uGrain = { value: grain };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 grain;\nvarying vec3 vGrain;')
@@ -508,12 +546,19 @@ export class Stage {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nuniform float uCut;\nuniform float uHatch;\n${WOOD}`,
+          `#include <common>\nuniform float uCut;\nuniform float uHatch;\nuniform float uFlat;\n${WOOD}`,
         )
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= wood();')
         .replace(
           '#include <dithering_fragment>',
           `#include <dithering_fragment>
+          if (uFlat > 0.0) {
+            // Its own colour without light, and a line where the surface turns out of sight.
+            vec3 plain = sRGBTransferOETF(vec4(diffuseColor.rgb, 1.0)).rgb;
+            float facing = abs(dot(normal, normalize(vViewPosition)));
+            float edge = 1.0 - smoothstep(1.5, 3.5, facing / max(fwidth(facing), 1e-5));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(plain, vec3(0.137, 0.133, 0.122), edge * 0.75), uFlat);
+          }
           if (uCut > 0.02 && !gl_FrontFacing) {
             float w = uHatch;
             float d = abs(mod(gl_FragCoord.x + gl_FragCoord.y, w) - w * 0.5);
@@ -583,24 +628,34 @@ export class Stage {
     const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
     const up = back.clone().cross(right);
     const { top, bottom, left, right: insetRight } = this.insets;
-    const freeW = Math.max(w - left - insetRight, w * 0.3) / w;
-    const freeH = Math.max(h - top - bottom, h * 0.3) / h;
+    const freeW = Math.max(w - left - insetRight, w * 0.15) / w;
+    const freeH = Math.max(h - top - bottom, h * 0.15) / h;
     const tanV = Math.tan((FOV * RAD) / 2);
     const tanH = tanV * (w / h);
+    // The free area is off centre, and the nearer a corner, the further that carries it.
+    const offX = (left - insetRight) / w;
+    const offY = (bottom - top) / h;
     let d = 0;
     for (const c of corners) {
       c.sub(centre);
-      const depth = c.dot(back);
+      const depth = c.dot(back) * lens(this.flat.target);
+      const x = c.dot(right) / tanH;
+      const y = c.dot(up) / tanV;
       d = Math.max(
         d,
-        depth + Math.abs(c.dot(right)) / (tanH * freeW),
-        depth + Math.abs(c.dot(up)) / (tanV * freeH),
+        (depth * (freeW + offX) + x) / freeW,
+        (depth * (freeW - offX) - x) / freeW,
+        (depth * (freeH + offY) + y) / freeH,
+        (depth * (freeH - offY) - y) / freeH,
       );
     }
     // A selected part keeps some of its surroundings in view.
-    d *= (this.selected ? 1.55 : 0.97) * this.zoom.target;
-    this.shift[0].target = ((insetRight - left) / w) * tanH;
-    this.shift[1].target = ((top - bottom) / h) * tanV;
+    d *= (this.selected ? 1.55 : 1) * this.zoom.target;
+    // Coming apart, the camera makes room before the parts need it. Otherwise it takes its time.
+    const settle = explode > this.explode.value ? 0.25 : 0.9;
+    for (const s of [this.scale, ...this.aim, ...this.shift]) s.settle = settle;
+    this.shift[0].target = -offX * tanH;
+    this.shift[1].target = -offY * tanV;
     this.scale.target = this.radius / d;
     // Kept in the object's own frame, so standing it upright cannot carry the subject away.
     centre.applyQuaternion(turn.invert());
@@ -663,7 +718,13 @@ export class Stage {
     this.stats.ms = elapsed;
     this.last = now;
     if (this.options.reducedMotion) for (const s of this.springs) s.jump();
-    else for (const s of this.springs) s.step(dt);
+    else {
+      for (const s of this.springs) {
+        s.step(dt);
+        // Before drawing, so that the last frame shows the exact end position.
+        s.resting();
+      }
+    }
 
     const { motion } = this.model;
     if (motion && (this.mode === 'motion' || this.running.value > 0 || this.settling)) {
@@ -686,8 +747,8 @@ export class Stage {
     this.options.onFrame();
     this.measure(spent);
 
-    // `map` not `every`: each spring must get the chance to settle exactly.
-    const still = this.springs.map((s) => s.resting()).every(Boolean);
+    // Asked again, because a callback may have moved a target.
+    const still = this.springs.every((s) => s.resting());
     this.frameId = still && !this.playing ? 0 : requestAnimationFrame(this.tick);
   };
 
@@ -716,7 +777,9 @@ export class Stage {
         s.material.depthWrite = s.material.opacity > 0.6;
         s.material.visible = s.material.opacity > 0.004;
       }
-      p.line.opacity = clamp(p.outline.value * arrived * (0.34 + 0.5 * p.accent.value) * p.weight);
+      p.line.opacity = clamp(
+        p.outline.value * arrived * (0.34 + 0.5 * p.accent.value + 0.35 * this.flat.value) * p.weight,
+      );
       p.line.color.copy(INK).lerp(ACCENT, p.accent.value);
       p.line.visible = p.line.opacity > 0.004;
       for (const { mesh } of p.meshes) {
@@ -731,14 +794,15 @@ export class Stage {
 
     this.root.rotation.z = this.roll.value;
     const upright = Math.abs(Math.sin(this.roll.value));
-    this.ground.material.opacity = 0.2 * (1 - upright);
-    this.ground.visible = upright < 0.99;
+    this.ground.material.opacity = 0.2 * (1 - upright) * (1 - this.flat.value);
+    this.ground.visible = upright < 0.99 && this.flat.value < 0.99;
 
     const c = this.exhibit.cutaway;
     this.cutUniform.value = this.cut.value;
+    this.flatUniform.value = clamp(this.flat.value);
     if (c) {
-      // Off means parked beyond the object, so entering a cutaway sweeps the plane in.
-      const parked = c.to + (c.to - c.from) * 1.2;
+      // Off means parked in front of the object, so entering a cutaway sweeps the plane in.
+      const parked = c.from + (c.from - c.to) * 0.2;
       const at = parked + (this.cutAt.value - parked) * this.cut.value;
       this.root.updateMatrixWorld();
       this.plane.normal
@@ -758,9 +822,13 @@ export class Stage {
     const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
     look.addScaledVector(right, this.shift[0].value * d);
     look.addScaledVector(back.clone().cross(right), this.shift[1].value * d);
-    this.camera.position.copy(look).addScaledVector(back, d);
-    this.camera.near = d * 0.03;
-    this.camera.far = d + this.radius * 14;
+    // Stepping back and narrowing the view by the same amount keeps the size and loses the depth.
+    const near = lens(this.flat.value);
+    const away = d / near;
+    this.camera.position.copy(look).addScaledVector(back, away);
+    this.camera.fov = (2 * Math.atan(Math.tan((FOV * RAD) / 2) * near)) / RAD;
+    this.camera.near = Math.max(d * 0.03, away - this.radius * 14);
+    this.camera.far = away + this.radius * 14;
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(look);
     this.camera.updateMatrixWorld();

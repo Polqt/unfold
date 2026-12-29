@@ -1,12 +1,34 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { ExhibitModel } from '../src/engine/geometry';
 import { type Exhibit, exhibitSchema } from '../src/exhibits/schema';
+import { things } from '../src/things';
+import { expandAll } from '../src/things/expand';
+import { model as lightModel } from '../src/things/kit';
 
 // Checks what the schema cannot see: that the manifest and the geometry describe the same object.
 const root = new URL('../src/exhibits/', import.meta.url);
 const errors: string[] = [];
 const slugs = new Set<string>();
 const published: Exhibit[] = [];
+
+/** What holds for every model, full or light: the stills exist in both sizes, no broken positions, a size a phone can draw. */
+function checkModel(slug: string, model: ExhibitModel, budget: number, fail: (message: string) => void) {
+  for (const still of [slug, `${slug}-open`, `small/${slug}`, `small/${slug}-open`])
+    if (!existsSync(new URL(`../public/thumbs/${still}.webp`, import.meta.url)))
+      fail(`public/thumbs/${still}.webp is missing: run \`bun run thumbs ${slug}\``);
+
+  let triangles = 0;
+  for (const part of Object.values(model.parts)) {
+    part.traverse((o) => {
+      const g = (o as import('three').Mesh).geometry;
+      if (!g) return;
+      triangles += (g.index?.count ?? g.attributes.position.count) / 3;
+      if ([...g.attributes.position.array].some(Number.isNaN)) fail('geometry contains NaN positions');
+    });
+  }
+  if (triangles > budget) fail(`${triangles} triangles is over the budget of ${budget}`);
+  return triangles;
+}
 
 for (const dir of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) {
   const fail = (message: string) => errors.push(`${dir.name}: ${message}`);
@@ -32,24 +54,33 @@ for (const dir of readdirSync(root, { withFileTypes: true }).filter((d) => d.isD
   for (const id of model.motion?.show ?? [])
     if (!described.has(id)) fail(`motion shows unknown part "${id}"`);
 
-  for (const still of [dir.name, `${dir.name}-open`])
-    if (!existsSync(new URL(`../public/thumbs/${still}.webp`, import.meta.url)))
-      fail(`public/thumbs/${still}.webp is missing: run \`bun run thumbs ${dir.name}\``);
-
-  let triangles = 0;
-  for (const part of Object.values(model.parts)) {
-    part.traverse((o) => {
-      const g = (o as import('three').Mesh).geometry;
-      if (!g) return;
-      triangles += (g.index?.count ?? g.attributes.position.count) / 3;
-      if ([...g.attributes.position.array].some(Number.isNaN)) fail('geometry contains NaN positions');
-    });
-  }
-  if (triangles > 150_000) fail(`${triangles} triangles is over the budget of 150,000`);
+  const triangles = checkModel(dir.name, model, 150_000, fail);
   console.log(
     `${dir.name}: ${described.size} components, ${Object.keys(exhibit.sources).length} sources, ${Math.round(triangles).toLocaleString('en')} triangles`,
   );
 }
+
+// Light models are typed, but nothing else has looked at them yet.
+const light = expandAll();
+let heaviest = 0;
+for (const thing of things) {
+  const fail = (message: string) => errors.push(`${thing.slug}: ${message}`);
+  if (!/^[a-z][a-z0-9-]*$/.test(thing.slug)) fail('slug must be lower case words and hyphens');
+  if (slugs.has(thing.slug)) fail('another object has this slug');
+  slugs.add(thing.slug);
+  const { length } = thing.summary;
+  if (length < 40 || length > 200) fail(`summary has ${length} characters, not 40 to 200`);
+  if (thing.what.length < 20 || !thing.article) fail('needs a description and the article it comes from');
+  // Two parts of the same name would share one id, and one of them would vanish.
+  const model = lightModel(thing);
+  if (Object.keys(model.parts).length !== thing.parts.length) fail('part names must be unique');
+  if (thing.parts.length < 3) fail('fewer than three parts');
+  heaviest = Math.max(heaviest, checkModel(thing.slug, model, 150_000, fail));
+  if (JSON.stringify(thing).includes('TODO')) fail('still has a TODO');
+}
+console.log(
+  `${light.length} light models, at most ${Math.round(heaviest).toLocaleString('en')} triangles each`,
+);
 
 // docs/exhibits.md is generated, so the inventory and attribution cannot drift from the manifests.
 const inventory = new URL('../docs/exhibits.md', import.meta.url);
@@ -80,6 +111,20 @@ ${Object.values(e.sources)
 `,
   )
   .join('\n')}
+## Light models
+
+${light.length} smaller models with a name and a role for every part.
+Each was written after reading the Wikipedia article named beside it, licensed CC BY-SA 4.0.
+
+| Object | Page | Parts | Article |
+| --- | --- | --- | --- |
+${light
+  .map(
+    (e) =>
+      `| ${e.title} | \`/objects/${e.slug}\` | ${e.components.map((c) => c.name).join(', ')} | [${e.sources.article.title}](${e.sources.article.url}) |`,
+  )
+  .join('\n')}
+
 ## Typeface and libraries
 
 - Instrument Sans, SIL Open Font License 1.1, via Fontsource.
@@ -93,4 +138,4 @@ if (errors.length) {
   console.error(`\n${errors.join('\n')}`);
   process.exit(1);
 }
-console.log(`${slugs.size} exhibits valid`);
+console.log(`${published.length} exhibits and ${light.length} light models valid`);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
+import { project, rubberband, settle } from '../src/components/physics';
 import { inRows, spreadOut } from '../src/engine/annotations';
 import { blades, Flow, turned } from '../src/engine/geometry';
 import { frameTime, resist, Spring, staged } from '../src/engine/motion';
@@ -10,6 +11,9 @@ import { cite, plain } from '../src/exhibits/cite';
 import drawer from '../src/exhibits/dovetail-drawer/geometry';
 import { exhibitSchema } from '../src/exhibits/schema';
 import { drop } from '../src/exhibits/suspension-bridge/geometry';
+import { things } from '../src/things';
+import { expand } from '../src/things/expand';
+import { model } from '../src/things/kit';
 
 describe('manifest schema', () => {
   const broken = (edit: (m: any) => void) => {
@@ -28,6 +32,7 @@ describe('manifest schema', () => {
     ['has no source', (m: any) => (m.overview.why += '[^nowhere]')],
     ['is never cited', (m: any) => (m.sources.spare = Object.values(m.sources)[0])],
     ['cutaway mode needs', (m: any) => delete m.cutaway],
+    ['from the front', (m: any) => ([m.cutaway.from, m.cutaway.to] = [m.cutaway.to, m.cutaway.from])],
     ['still has a TODO', (m: any) => (m.overview.why = 'TODO write this section properly')],
     ['Unrecognized key', (m: any) => (m.colour = 'red')],
   ])('rejects: %s', (message, edit) => expect(broken(edit)).toContain(message));
@@ -71,6 +76,24 @@ describe('spring', () => {
     expect(staged(0.2, [0.2, 0.7])).toBe(0);
     expect(staged(0.7, [0.2, 0.7])).toBe(1);
   });
+});
+
+test('a thrown object lands where it was heading, whatever the frame rate', () => {
+  for (const frame of [1 / 120, 1 / 60, 0.032]) {
+    const axis = { at: 0, speed: 1500, target: 400 };
+    let seconds = 0;
+    while (!settle(axis, frame)) {
+      seconds += frame;
+      expect(Math.abs(axis.at)).toBeLessThan(480);
+      expect(seconds).toBeLessThan(2);
+    }
+    expect(axis).toEqual({ at: 400, speed: 0, target: 400 });
+  }
+  expect(project(0)).toBe(0);
+  expect(project(-1000)).toBeCloseTo(-project(1000));
+  // Past an edge it follows less and less, and never farther than the room there is.
+  expect(rubberband(50, 500)).toBeLessThan(50);
+  expect(rubberband(1e6, 500)).toBeLessThan(500);
 });
 
 test('labels never overlap, stay in order and stay in bounds', () => {
@@ -289,4 +312,41 @@ test('pins and tails fill the corners of the drawer without overlapping', () => 
     expect(filled).toBeGreaterThan(0.96);
     expect(filled).toBeLessThan(1);
   }
+});
+
+describe('light models', () => {
+  const boxes = (thing: (typeof things)[number]) =>
+    Object.values(model(thing).parts).map((o) => new THREE.Box3().setFromObject(o));
+
+  test.each(things.map((t) => [t.slug, t] as const))('%s comes apart cleanly and can be cut', (_, thing) => {
+    const shown = expand(thing, 'any');
+    const closed = boxes(thing);
+    const axis = thing.axis ?? 'y';
+
+    // Along its line, each part ends up clear of the one before it. Parts sent elsewhere by hand are exempt.
+    let edge = -Infinity;
+    shown.components.forEach((c, i) => {
+      if (thing.parts[i].to) return;
+      const shift = c.explode['xyz'.indexOf(axis)];
+      expect(closed[i].min[axis] + shift, c.id).toBeGreaterThan(edge);
+      edge = closed[i].max[axis] + shift;
+    });
+
+    // The last part laid down leaves first, and all of them arrive.
+    const starts = shown.components.map((c) => c.stage[0]);
+    expect(starts).toEqual(starts.toSorted((a, b) => b - a));
+    for (const c of shown.components) expect(c.stage[1]).toBeLessThanOrEqual(1);
+
+    // The label points at the part, not past it.
+    shown.components.forEach((c, i) => {
+      expect(closed[i].distanceToPoint(new THREE.Vector3(...c.anchor)), c.id).toBeLessThan(0.002);
+    });
+
+    // The slider starts with the plane inside the object and can take it right out.
+    const { normal, from, initial } = shown.cutaway!;
+    const whole = closed.reduce((all, b) => all.union(b), new THREE.Box3());
+    const plane = (at: number) => new THREE.Plane(new THREE.Vector3(...normal), -at);
+    expect(plane(initial).intersectsBox(whole)).toBe(true);
+    expect(plane(from + 0.002).intersectsBox(whole)).toBe(false);
+  });
 });

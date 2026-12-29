@@ -1,25 +1,78 @@
 ---
-import { exhibits } from '../exhibits';
+import { find, objects } from '../exhibits';
+import { polygon } from './shapes';
 
 interface Props {
-  exclude?: string;
+  /** Show only the three objects that follow this one. */
+  after?: string;
+  /** Show only these, in this order, with the first and last twice as wide. */
+  only?: string[];
 }
-const list = exhibits.filter((e) => e.slug !== Astro.props.exclude);
+const { after, only } = Astro.props;
+const at = objects.findIndex((o) => o.slug === after) + 1;
+const list = after
+  ? [...objects.slice(at), ...objects.slice(0, at)].slice(0, 3)
+  : only
+    ? only.map(find)
+    : objects;
+
+// No two neighbours alike in three, four or five columns.
+const SHAPES = [
+  'square',
+  'round',
+  'scallop',
+  'square',
+  'blob',
+  'square',
+  'scallop',
+  'round',
+  'square',
+  'blob',
+  'square',
+];
+/** The one of a chosen few that stands without a shape behind it. */
+const LOOSE = 5;
+const shape = (i: number) => {
+  if (!only) return SHAPES[i % SHAPES.length];
+  return i === 0 || i === only.length - 1 ? 'square' : i === LOOSE ? 'loose' : SHAPES[i % SHAPES.length];
+};
+/** Tiles are far narrower than the renders, so most screens take the half-size ones. */
+const still = (name: string) => ({
+  src: `/thumbs/${name}.webp`,
+  srcset: `/thumbs/small/${name}.webp 480w, /thumbs/${name}.webp 960w`,
+  sizes: only
+    ? '(min-width: 700px) 34vw, 52vw'
+    : after
+      ? '(min-width: 700px) 30vw, 36vw'
+      : '(min-width: 700px) 21vw, 48vw',
+  alt: '',
+  width: 960,
+  height: 720,
+  loading: 'lazy' as const,
+});
 ---
 
-<ul class="collection" data-count={list.length}>
+<ul
+  class:list={['collection', { wide: only, few: after }]}
+  style={`--scallop:${polygon(12, 0.055)};--blob:${polygon(5, 0.05, 0.6)}`}
+>
   {
-    list.map((e) => (
-      <li data-category={e.category} data-text={`${e.title} ${e.category} ${e.summary}`.toLowerCase()}>
-        <a href={`/objects/${e.slug}`}>
-          <figure>
-            <img src={`/thumbs/${e.slug}.webp`} alt="" width="960" height="720" loading="lazy" />
-            <img class="open" src={`/thumbs/${e.slug}-open.webp`} alt="" width="960" height="720" loading="lazy" />
+    list.map((o, i) => (
+      <li
+        data-reveal
+        data-category={o.category}
+        data-text={o.summary}
+      >
+        <a href={`/objects/${o.slug}`} data-object={o.slug} style={o.tint && `--tint:${o.tint}`}>
+          <figure class={shape(i)} data-shape>
+            <img {...still(o.slug)} />
+            <img class="open" {...still(`${o.slug}-open`)} />
           </figure>
-          <h3>{e.title}</h3>
-          <p>{e.summary}</p>
+          <h3>{o.title}</h3>
+          <p class="note">{o.category}</p>
+          {after && <p class="summary">{o.summary}</p>}
           <p class="note">
-            {e.category}, {e.components.length} parts
+            {o.components.length} parts{!o.light && ', in depth'}
           </p>
         </a>
       </li>
@@ -30,47 +83,147 @@ const list = exhibits.filter((e) => e.slug !== Astro.props.exclude);
 <style>
   .collection {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(19rem, 26%)), 1fr));
-    gap: var(--s6) var(--s5);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, 18%)), 1fr));
+    grid-auto-flow: dense;
+    gap: clamp(1.75rem, 3vw, 2.75rem) clamp(0.875rem, 1.8vw, 1.5rem);
+  }
+  .few,
+  .wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wide li:is(:first-child, :last-child) {
+    grid-column: span 2;
   }
   a {
     display: block;
+    text-align: center;
     text-decoration: none;
+  }
+  a:focus-visible {
+    border-radius: var(--r-card);
+    outline-offset: 4px;
   }
   figure {
     position: relative;
-    aspect-ratio: 4 / 3;
-    background: var(--sheet);
-    overflow: hidden;
-    margin-bottom: var(--s3);
+    aspect-ratio: 1;
+    margin-bottom: var(--s4);
+    view-transition-class: object;
+    transition: transform var(--quick) var(--ease-out);
   }
-  img {
+  a:active figure {
+    transform: scale(0.97);
+  }
+  /* Twice a tile and the gap between, at one tile's height. */
+  .wide li:is(:first-child, :last-child) figure {
+    aspect-ratio: 2.06;
+  }
+  figure::before {
+    content: '';
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: opacity var(--short) var(--ease-out);
+    background: var(--tint);
+    border-radius: clamp(1.25rem, 2.6vw, 2.5rem);
+    transition: transform var(--long) var(--ease-out);
+  }
+  .round::before {
+    border-radius: 50%;
+  }
+  .scallop::before {
+    clip-path: var(--scallop);
+    border-radius: 0;
+  }
+  .blob::before {
+    clip-path: var(--blob);
+    border-radius: 0;
+  }
+  .loose::before {
+    content: none;
+  }
+  h3 {
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .note {
+    margin-top: var(--s1);
+  }
+  .summary {
+    max-width: 34ch;
+    margin: var(--s2) auto 0;
+    text-wrap: balance;
+  }
+  /* The renders carry their own margin, so the object reaches past its shape. */
+  img {
+    position: absolute;
+    inset: -6%;
+    width: 112%;
+    max-width: none;
+    height: 112%;
+    object-fit: contain;
+    transition:
+      opacity var(--short) ease,
+      transform var(--long) var(--ease-out);
+  }
+  .loose img {
+    inset: -14%;
+    width: 128%;
+    height: 128%;
   }
   .open {
     opacity: 0;
+    transform: scale(0.94);
   }
-  h3 {
-    font-size: 1.1875rem;
-  }
-  p {
-    margin-top: var(--s1);
-    max-width: 34rem;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    a:hover .open,
-    a:focus-visible .open {
-      opacity: 1;
-      transition-duration: var(--long);
+  @media (max-width: 699px) {
+    /* Three tiles across a phone leave no room for a sentence. */
+    .summary {
+      display: none;
     }
-    a:hover img:not(.open),
-    a:focus-visible img:not(.open) {
+    .wide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Pointing at a tile opens the object. */
+  @media (hover: hover) and (pointer: fine) {
+    a:is(:hover, :focus-visible) .open {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    a:is(:hover, :focus-visible) img:not(.open) {
       opacity: 0;
+      transform: scale(1.06);
+    }
+    a:hover .scallop::before,
+    a:hover .blob::before {
+      transform: rotate(30deg);
+    }
+  }
+  /* Without a pointer, scrolling a tile to the middle does. */
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      img {
+        /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
+        animation-name: shut;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: cover 42% cover 52%;
+      }
+      .open {
+        animation-name: open;
+      }
+    }
+  }
+  @keyframes shut {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes open {
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

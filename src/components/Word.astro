@@ -1,0 +1,30 @@
+---
+import { places, ratio } from './word.json';
+
+// The letters are grey pictures made by scripts/logo.mjs. Each is shaded over a colour, so --tone can change and fade.
+---
+
+<span class="word" style={`aspect-ratio:${ratio}`} aria-hidden="true">
+  {
+    places.map((p, i) => (
+      <i style={`left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%;--i:${i};--letter:url(/logo/${p.letter}.webp)`} />
+    ))
+  }
+</span>
+
+<style>
+  .word {
+    display: block;
+    position: relative;
+  }
+  i {
+    position: absolute;
+    background: var(--letter) 0 0 / 100% 100% var(--tone, var(--loud));
+    background-blend-mode: hard-light;
+    mask: var(--letter) 0 0 / 100% 100%;
+    /* A forced background colour would paint the letters out. */
+    forced-color-adjust: none;
+    transform-origin: 50% 100%;
+    transition: background-color var(--long) ease;
+  }
+</style>

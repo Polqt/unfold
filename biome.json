@@ -58,6 +58,12 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/things/*.ts", "!src/things/index.ts", "!src/things/expand.ts", "!src/things/kit.ts"],
+      "formatter": {
+        "enabled": false
+      }
     }
   ]
 }

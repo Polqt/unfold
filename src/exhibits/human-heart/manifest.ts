@@ -26,7 +26,7 @@ export default {
   overview: {
     what: 'A muscular pump about the size of a closed fist, weighing 250 to 350 grams in an adult.[^heart] It has four chambers. Two atria collect blood and two ventricles send it out.[^heart]',
     why: 'Cells need a steady supply of oxygen and food, and something to carry their waste away. In a body as large as ours that means moving blood through two loops: a short one past the lungs and a long one past everything else.[^heart]',
-    how: 'The right side takes in used blood and sends it to the lungs. The left side takes it back, full of oxygen, and sends it round the body.[^heart] Both sides beat together. At rest each beat moves about 70 millilitres from each ventricle, which adds up to roughly five litres a minute.[^cycle]',
+    how: 'The right side takes in used blood and sends it to the lungs. The left side takes it back, full of oxygen, and sends it round the body.[^heart] Both sides beat together. At rest each beat moves about 70 millilitres from each ventricle, which adds up to roughly five litres a minute.[^heart]',
     making:
       'It is the first organ to work. Two small tubes form in the embryo and fuse into one, which lengthens and folds into an S. It is already beating about three weeks after conception, before the chambers have been divided from one another.[^heart]',
     materials:
@@ -50,9 +50,9 @@ export default {
       purpose:
         'It takes in fresh blood from the left atrium and pushes it into the aorta with enough pressure to reach every other organ.[^heart]',
       material:
-        'Cardiac muscle, far thicker here than in the right ventricle.[^heart] The wall between the two ventricles belongs mostly to this side and is modelled with it.',
+        'Cardiac muscle, far thicker here than in the right ventricle.[^heart] The wall between the two ventricles is modelled with this side.',
       process:
-        'It grows from the folded heart tube, and a wall rises to divide the two ventricles.[^heart] Heart muscle cells are renewed only slowly. In a four-year-old about a fifth are replaced each year, and the rate falls with age.[^muscle]',
+        'It grows from the folded heart tube, and a wall rises to divide the two ventricles.[^heart] Heart muscle cells are renewed only slowly. The rate is highest in early childhood, and in adults fewer than about one in a hundred are replaced each year.[^renewal]',
       rationale:
         'Its opening is nearly round, and a round chamber holds pressure evenly. The muscle is packed with mitochondria, so it can work for a lifetime without tiring.[^muscle]',
       failure:
@@ -78,7 +78,7 @@ export default {
       process:
         'It is divided from the left ventricle early in development, when a wall grows up between them.[^heart]',
       rationale:
-        'It wraps around the side of the left ventricle, so in cross-section it is a crescent. It moves the same amount of blood per beat as the left, only at lower pressure.[^cycle]',
+        'It wraps around the side of the left ventricle, so in cross-section it is a crescent. It moves the same amount of blood per beat as the left, only at lower pressure.[^heart]',
       failure:
         'It copes badly with extra pressure. When the arteries of the lungs are narrowed or blocked, it has to push harder than its thin wall was built for.[^trunk]',
       relations: [
@@ -209,7 +209,7 @@ export default {
       material:
         'Thin vein walls. They are shown red because the blood inside them is rich in oxygen.[^heart]',
       process:
-        'Before birth they carry little, because an opening between the atria lets blood skip the lungs. They take up their full work within seconds of the first breaths.[^heart]',
+        'Before birth they carry little, because an opening between the atria lets blood skip the lungs. That opening is pushed shut within seconds of birth, and blood then has to go by way of the lungs.[^heart]',
       rationale:
         'They enter at the back, two on each side, because the lungs lie on both sides and the left atrium is the rearmost chamber.[^heart]',
       failure:
@@ -323,7 +323,7 @@ export default {
         'Muscle pillars that rise from the ventricle wall, with cords of tough fibrous tissue and a little elastin.[^cords]',
       process: 'There are usually three in the right ventricle and two in the left.[^heart]',
       rationale:
-        'The cords themselves do not stretch.[^cords] Making their lower ends out of muscle means the pull on the flaps arrives with the beat, just when it is needed.',
+        'The cords themselves barely stretch.[^cords] Making their lower ends out of muscle means the pull on the flaps arrives with the beat, just when it is needed.',
       failure: 'If a cord snaps, the flap it held can flip back into the atrium and the valve leaks.[^cords]',
       relations: [
         { to: 'mitral-valve', how: 'holds its two flaps' },
@@ -366,7 +366,7 @@ export default {
       material:
         'Not nerves. It is made of heart muscle cells specialised to start and carry a signal.[^conduction]',
       process:
-        'It is not nerve. It is heart muscle, specialised to start and pass on a signal instead of squeezing.[^conduction]',
+        'It is heart muscle with another job: it starts and passes on a signal instead of squeezing.[^conduction]',
       rationale:
         'The atria are insulated from the ventricles except at one node, which holds the signal back briefly. That gives the ventricles time to fill.[^conduction]',
       failure:
@@ -389,5 +389,11 @@ export default {
     cava: wiki('Superior vena cava', 'Superior_vena_cava'),
     coronary: wiki('Coronary circulation', 'Coronary_circulation'),
     conduction: wiki('Cardiac conduction system', 'Cardiac_conduction_system'),
+    renewal: {
+      title: 'Dynamics of Cell Generation and Turnover in the Human Heart',
+      publisher: 'Cell, 2015',
+      url: 'https://doi.org/10.1016/j.cell.2015.05.026',
+      licence: 'Only the abstract was read',
+    },
   },
 } satisfies ExhibitInput;

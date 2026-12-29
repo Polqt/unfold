@@ -1,0 +1,469 @@
+---
+import { find, objects } from '../exhibits';
+import Word from './Word.astro';
+
+// Eight places in the box, back row first, and what each box holds in them.
+const PLACES = [
+  // left, top, width (percent of the box), lean, and where it flies to
+  { x: 30, y: -56, w: 42, r: 4, dx: 2, dy: -34 },
+  { x: 1, y: -40, w: 42, r: -14, dx: -34, dy: -22 },
+  { x: 58, y: -42, w: 42, r: 13, dx: 34, dy: -24 },
+  { x: -8, y: -8, w: 36, r: -22, dx: -52, dy: 2 },
+  { x: 72, y: -8, w: 36, r: 20, dx: 52, dy: 0 },
+  { x: 18, y: -20, w: 38, r: -7, dx: -18, dy: -12 },
+  { x: 46, y: -22, w: 38, r: 9, dx: 20, dy: -14 },
+  { x: 33, y: -4, w: 36, r: -3, dx: 0, dy: -4 },
+];
+const BOXES = [
+  {
+    colour: '#dc330f',
+    slugs: [
+      'hot-air-balloon',
+      'ice-cream-cone',
+      'light-bulb',
+      'headphones',
+      'brushed-dc-motor',
+      'rubiks-cube',
+      'camera',
+      'doughnut',
+    ],
+  },
+  {
+    colour: '#2f55e0',
+    slugs: [
+      'saturn-v',
+      'electric-guitar',
+      'lighthouse',
+      'avocado',
+      'skateboard',
+      'game-controller',
+      'hamburger',
+      'football',
+    ],
+  },
+  {
+    colour: '#2b8a55',
+    slugs: [
+      'windmill',
+      'flower',
+      'umbrella',
+      'moka-pot',
+      'watermelon',
+      'earth',
+      'record-player',
+      'tape-measure',
+    ],
+  },
+  {
+    colour: '#c93a86',
+    slugs: [
+      'helicopter',
+      'telescope',
+      'matryoshka',
+      'padlock',
+      'floppy-disk',
+      'layer-cake',
+      'traffic-light',
+      'sushi',
+    ],
+  },
+];
+const boxes = BOXES.map((b) => ({ ...b, titles: b.slugs.map((slug) => find(slug).title) }));
+const [first] = boxes;
+---
+
+<section class="hero" aria-labelledby="tagline" style={`--scene:${first.colour}`} data-boxes={JSON.stringify(boxes)}>
+  <div class="scene">
+    <div class="name"><Word /></div>
+    <div class="box">
+      <svg class="back" viewBox="0 0 600 420" aria-hidden="true">
+        <path class="flap up" d="M120 105H480L512 34H88Z" fill="#d9a56c" />
+        <path d="M90 150 120 105H480L510 150V300H90Z" fill="#7d5128" />
+        <path d="M120 105H480V240H120Z" fill="#94622f" />
+      </svg>
+      <ul>
+        {
+          PLACES.map((p, i) => (
+            <li style={`left:${p.x}%;top:${p.y}%;width:${p.w}%;--dx:${p.dx}cqw;--dy:${p.dy}cqh;--lean:${p.r}deg;--i:${i}`}>
+              <a href={`/objects/${first.slugs[i]}`} aria-label={first.titles[i]}>
+                <img src={`/thumbs/${first.slugs[i]}.webp`} alt="" width="960" height="720" fetchpriority="high" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <svg class="front" viewBox="0 0 600 420" aria-hidden="true">
+        <defs>
+          <linearGradient id="card" x2="0" y2="1">
+            <stop stop-color="#d7a067" />
+            <stop offset="1" stop-color="#c0854b" />
+          </linearGradient>
+        </defs>
+        <path d="M90 150H510L498 412H102Z" fill="url(#card)" />
+        <path class="tape" d="M270 150H330V268L322 262 314 268 306 262 298 268 290 262 282 268 276 262 270 268Z" />
+        <g class="print">
+          <path d="M150 372V330M136 344 150 328 164 344M190 372V330M176 344 190 328 204 344M132 384H208" />
+          <text x="452" y="352" text-anchor="end">{objects.length} THINGS</text>
+          <text x="452" y="378" text-anchor="end">OPEN EVERY SIDE</text>
+        </g>
+        <path class="flap left" d="M90 150 120 105 34 58-6 118Z" fill="#e2b27c" />
+        <path class="flap right" d="M510 150 480 105 566 58 606 118Z" fill="#cf9759" />
+        <path d="M90 150H510L520 172H80Z" fill="#8a5a2b" opacity=".25" />
+        <path class="flap down" d="M90 150H510L532 206H68Z" fill="#e6b985" />
+      </svg>
+    </div>
+  </div>
+  <div class="say">
+    <h1 id="tagline">The world, <span>disassembled</span></h1>
+    <button type="button" id="pack">Pack another box</button>
+  </div>
+</section>
+
+<script>
+  import { frameTime } from '../engine/motion';
+  import { type Axis, settle } from './physics';
+
+  const hero = document.querySelector<HTMLElement>('.hero[data-boxes]');
+  if (hero) {
+    const boxes: { colour: string; slugs: string[]; titles: string[] }[] = JSON.parse(hero.dataset.boxes ?? '[]');
+    const links = [...hero.querySelectorAll('a')];
+    const letters = [...hero.querySelectorAll<HTMLElement>('.name i')];
+    const flaps = [...hero.querySelectorAll('.flap')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let now = 0;
+    let latest = 0;
+    hero.querySelector('#pack')?.addEventListener('click', async () => {
+      now = (now + 1) % boxes.length;
+      const mine = ++latest;
+      const box = boxes[now];
+      // The new things are ready before the old ones leave, so the box is never empty for long.
+      await Promise.allSettled(
+        box.slugs.map((slug) => {
+          const image = new Image();
+          image.src = `/thumbs/${slug}.webp`;
+          return image.decode();
+        }),
+      );
+      const sink = still.matches ? 'none' : 'translateY(45%) scale(0.92)';
+      // The flaps fold in over the old things and swing out again for the new ones.
+      const fold = (open: boolean) => {
+        for (const flap of flaps) {
+          for (const old of flap.getAnimations()) if (!(old instanceof CSSAnimation)) old.cancel();
+          if (still.matches) continue;
+          const shut = { transform: getComputedStyle(flap).getPropertyValue('--shut') };
+          flap.animate(open ? [shut, {}] : [{}, shut], {
+            duration: open ? 480 : 200,
+            delay: open ? 0 : 60,
+            easing: open ? 'cubic-bezier(0.23, 1, 0.32, 1)' : 'cubic-bezier(0.77, 0, 0.175, 1)',
+            fill: open ? 'none' : 'forwards',
+          });
+        }
+      };
+      fold(false);
+      await Promise.allSettled(
+        links.map((a, i) => {
+          for (const old of a.getAnimations()) if (!(old instanceof CSSAnimation)) old.cancel();
+          return a.animate([{}, { transform: sink, opacity: 0 }], {
+            duration: 180,
+            delay: i * 12,
+            easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+            fill: 'forwards',
+          }).finished;
+        }),
+      );
+      if (mine !== latest) return;
+      hero.style.setProperty('--scene', box.colour);
+      fold(true);
+      if (!still.matches) {
+        for (const [i, letter] of letters.entries()) {
+          letter.animate([{}, { transform: 'translateY(-14%) rotate(-3deg)', offset: 0.35 }, {}], {
+            duration: 460,
+            delay: i * 40,
+            easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+          });
+        }
+      }
+      for (const [i, a] of links.entries()) {
+        a.href = `/objects/${box.slugs[i]}`;
+        a.ariaLabel = box.titles[i];
+        const image = a.querySelector('img');
+        if (image) image.src = `/thumbs/${box.slugs[i]}.webp`;
+        for (const old of a.getAnimations()) old.cancel();
+        a.animate([{ transform: sink, opacity: 0 }, {}], {
+          duration: 520,
+          delay: i * 35,
+          easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)',
+          fill: 'backwards',
+        });
+      }
+    });
+
+    // Each letter turns to face a mouse, on its own spring. Touch has nothing to look at.
+    const tilts = letters.map((el) => ({
+      el,
+      x: { at: 0, speed: 0, target: 0 } as Axis,
+      y: { at: 0, speed: 0, target: 0 } as Axis,
+    }));
+    let last = 0;
+    let elapsed = 0;
+    const turn = (time: number) => {
+      const seconds = frameTime(time - last, elapsed) / 1000;
+      elapsed = time - last;
+      last = time;
+      let resting = true;
+      for (const { el, x, y } of tilts) {
+        resting = [settle(x, seconds, 0.7, 0.5), settle(y, seconds, 0.7, 0.5)].every(Boolean) && resting;
+        el.style.transform = `perspective(40rem) rotateX(${y.at}deg) rotateY(${x.at}deg)`;
+      }
+      last = resting ? 0 : last;
+      if (!resting) requestAnimationFrame(turn);
+    };
+    const wake = () => {
+      if (last) return;
+      last = performance.now();
+      elapsed = 0;
+      requestAnimationFrame(turn);
+    };
+    const name = hero.querySelector('.name');
+    hero.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || still.matches || !name) return;
+      const box = name.getBoundingClientRect();
+      const down = (e.clientY - box.top - box.height / 2) / box.height;
+      for (const [i, { x, y }] of tilts.entries()) {
+        const across = (e.clientX - box.left) / box.width - (i + 0.5) / tilts.length;
+        // Strongest close by; far letters barely notice.
+        const near = 1 / (1 + (across * 3) ** 2 + down ** 2);
+        x.target = Math.max(-1, Math.min(1, across * 4)) * 34 * near;
+        y.target = Math.max(-1, Math.min(1, -down)) * 24 * near;
+      }
+      wake();
+    });
+    hero.addEventListener('pointerleave', () => {
+      for (const { x, y } of tilts) x.target = y.target = 0;
+      wake();
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: max(34rem, 100svh);
+    margin-top: calc(-1 * var(--bar));
+    padding: calc(var(--bar) + var(--s2)) var(--edge) clamp(var(--s5), 5svh, var(--s7));
+    overflow: clip;
+    background: radial-gradient(120% 90% at 50% 40%, #f7f6f4 20%, #dcdad5);
+  }
+  .scene {
+    /* As large as the width allows without pushing the tagline off the screen. */
+    --w: min(94vw, 108svh, 90rem);
+    container-type: size;
+    position: relative;
+    flex: none;
+    width: var(--w);
+    height: calc(var(--w) * 0.54);
+    margin-block: auto;
+  }
+  .name {
+    --tone: var(--scene);
+    position: absolute;
+    inset: 0 2% auto;
+    filter: drop-shadow(0 0.75rem 0.75rem rgb(60 40 15 / 0.18));
+  }
+  .name :global(i) {
+    will-change: transform;
+  }
+  .box {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 40%;
+    aspect-ratio: 600 / 420;
+    translate: -50% 0;
+    filter: drop-shadow(0 1.5rem 1.25rem rgb(60 40 15 / 0.22));
+  }
+  .box svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  ul {
+    position: absolute;
+    inset: 0;
+  }
+  li {
+    position: absolute;
+    rotate: var(--lean);
+  }
+  a {
+    display: block;
+    border-radius: var(--r-card);
+  }
+  img {
+    width: 100%;
+    transition: transform var(--short) var(--ease-out);
+  }
+  a:active img {
+    transform: scale(0.97);
+  }
+  .tape {
+    fill: #f0d9b0;
+    opacity: 0.75;
+  }
+  .print {
+    fill: none;
+    stroke: #7d4a1c;
+    stroke-width: 6;
+    opacity: 0.8;
+  }
+  .print text {
+    fill: #7d4a1c;
+    stroke: none;
+    font: 700 21px var(--font);
+  }
+  .flap {
+    transform-box: fill-box;
+  }
+  .up {
+    transform-origin: bottom;
+  }
+  .down {
+    transform-origin: top;
+  }
+  .left {
+    transform-origin: right;
+  }
+  .right {
+    transform-origin: left;
+  }
+  .say {
+    display: grid;
+    justify-items: center;
+    gap: var(--s5);
+    margin-top: var(--s5);
+  }
+  h1 {
+    font-size: clamp(2.25rem, min(11.5vw, 9svh), 6rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    text-align: center;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0.045em currentColor;
+  }
+  h1 span {
+    display: block;
+    color: var(--scene);
+    transition: color var(--long) ease;
+  }
+  button {
+    min-height: 3rem;
+    padding-inline: var(--s5);
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+    transition: transform var(--quick) var(--ease-out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  :global(html:not(.js)) button {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover img {
+      transform: translateY(-7%) scale(1.05);
+    }
+  }
+  /* Upright screens have height to spare: a larger box, in front of the word. */
+  @media (max-aspect-ratio: 4 / 5) {
+    .scene {
+      height: min(calc(var(--w) * 0.95), 62svh);
+    }
+    .box {
+      width: min(80%, 62svh);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* The flaps swing off the opening, then the things come up out of it. */
+    .flap {
+      animation: hinge 700ms var(--ease-out) backwards;
+    }
+    .up,
+    .down {
+      --shut: scaleY(-0.8);
+    }
+    .left,
+    .right {
+      --shut: scaleX(-1);
+    }
+    a {
+      animation: rise 760ms cubic-bezier(0.2, 1.25, 0.4, 1) calc(180ms + var(--i) * 45ms) backwards;
+    }
+    /* The letters are set down one by one, each rocking as it lands. */
+    .name :global(i) {
+      animation: land 640ms calc(var(--i) * 55ms) backwards;
+    }
+    /* Scrolling away empties the box, and the name comes apart with it. */
+    @supports (animation-timeline: scroll()) {
+      .name {
+        animation-name: part;
+      }
+      li {
+        animation-name: fly;
+      }
+      .name,
+      li {
+        /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll();
+        animation-range: 0 90svh;
+      }
+    }
+  }
+  @keyframes hinge {
+    from {
+      transform: var(--shut);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(70%) scale(0.9);
+    }
+  }
+  @keyframes land {
+    from {
+      transform: translateY(-60%) rotate(-9deg);
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+    }
+    45% {
+      transform: scale(1.06, 0.9);
+      opacity: 1;
+      animation-timing-function: var(--ease-out);
+    }
+    70% {
+      transform: translateY(-5%) rotate(2deg);
+      animation-timing-function: var(--ease-in-out);
+    }
+  }
+  @keyframes part {
+    to {
+      translate: 0 -12cqh;
+    }
+  }
+  @keyframes fly {
+    to {
+      translate: var(--dx) var(--dy);
+      rotate: calc(var(--lean) * 3);
+    }
+  }
+</style>

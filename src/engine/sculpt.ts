@@ -62,13 +62,14 @@ export function vessel(points: Vec3[], r0: number, r1 = r0, samples = 14): Field
   };
 }
 
+/** A meshed field as plain arrays, so that a worker can hand it over without a copy. */
+export type Surface = { position: Float32Array; normal: Float32Array; index: Uint32Array };
+
 /**
  * Meshes a signed distance field by surface nets: one vertex per grid cell the surface passes
  * through, pulled onto it. For organic solids that no lathe or extrusion can make.
- * It takes long enough to freeze a phone, so each solid first lets the page answer the reader.
  */
-export async function sculpted(field: Field, lo: Vec3, hi: Vec3, cell: number, finish?: Finish) {
-  await new Promise((done) => setTimeout(done));
+export function surface(field: Field, lo: Vec3, hi: Vec3, cell: number): Surface {
   const [nx, ny, nz] = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1);
   const value = new Float32Array(nx * ny * nz);
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
@@ -161,11 +162,26 @@ export async function sculpted(field: Field, lo: Vec3, hi: Vec3, cell: number, f
         }
       }
 
+  return {
+    position: new Float32Array(position),
+    normal: new Float32Array(normal),
+    index: new Uint32Array(index),
+  };
+}
+
+/** The mesh of a surface that was worked out here or in a worker. */
+export function skinned({ position, normal, index }: Surface, finish?: Finish) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  g.setIndex(index);
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  g.setIndex(new THREE.BufferAttribute(index, 1));
   const m = mesh(g, finish);
   m.userData.smooth = true;
   return m;
+}
+
+/** Meshing takes long enough to freeze a phone, so each solid first lets the page answer the reader. */
+export async function sculpted(field: Field, lo: Vec3, hi: Vec3, cell: number, finish?: Finish) {
+  await new Promise((done) => setTimeout(done));
+  return skinned(surface(field, lo, hi, cell), finish);
 }

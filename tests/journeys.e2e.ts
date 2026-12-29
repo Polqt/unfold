@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import type { Stage } from '../src/engine/stage';
+import { things } from '../src/things';
 
 declare global {
   interface HTMLCanvasElement {
@@ -12,7 +13,14 @@ declare global {
 const EXHIBITS = readdirSync('src/exhibits', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
-const PAGES = ['/', '/collections', '/about', '/404', ...EXHIBITS.map((s) => `/objects/${s}`)];
+const LIGHT = things.map((t) => t.slug);
+const PAGES = [
+  '/',
+  '/collections',
+  '/about',
+  '/404',
+  ...[...EXHIBITS, 'saturn-v', 'bicycle-wheel', 'trumpet', 'metronome'].map((s) => `/objects/${s}`),
+];
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -38,6 +46,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 
 test('explore, choose a part, read about it, go back @smoke', async ({ page }) => {
   await page.goto('/');
+  await page.locator('.exhibit').scrollIntoViewIfNeeded();
   await rest(page);
   await page.getByRole('link', { name: 'Brushed DC motor' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Brushed DC motor');
@@ -102,6 +111,100 @@ test('taking apart is reversible, even when interrupted @smoke', async ({ page }
   expect(Math.max(...after.map((v, i) => Math.abs(v - before[i])))).toBeLessThan(1e-3);
 });
 
+/** How many pixels any point of the object is outside the canvas, at worst, until it rests. */
+const overflow = (page: Page, explode: number) =>
+  page.evaluate(async (explode) => {
+    const canvas = document.querySelector('canvas')!;
+    const stage = canvas.stage as unknown as {
+      parts: Map<string, { meshes: { mesh: import('three').Mesh }[] }>;
+      camera: import('three').Camera;
+      idle: boolean;
+      setExplode(to: number): void;
+    };
+    stage.setExplode(explode);
+    let worst = -Infinity;
+    do {
+      await new Promise(requestAnimationFrame);
+      for (const { meshes } of stage.parts.values())
+        for (const { mesh } of meshes) {
+          const at = mesh.geometry.attributes.position;
+          const v = mesh.position.clone();
+          for (let i = 0; i < at.count; i += Math.ceil(at.count / 60)) {
+            v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).project(stage.camera);
+            const x = ((Math.abs(v.x) - 1) / 2) * canvas.clientWidth;
+            const y = ((Math.abs(v.y) - 1) / 2) * canvas.clientHeight;
+            worst = Math.max(worst, x, y);
+          }
+        }
+    } while (!stage.idle);
+    return worst;
+  }, explode);
+
+// Its blade travels furthest and first, so it flew out when the camera was slower than the parts.
+test('the parts stay in view while they come apart', async ({ page }) => {
+  await open(page, 'katana');
+  await overflow(page, 0);
+  expect(await overflow(page, 1)).toBeLessThanOrEqual(0);
+});
+
+// The view is off centre here, and nearer parts slide further: these ended up behind the title and the buttons.
+for (const [slug, width, height] of [
+  ['smartphone', 844, 390],
+  ['double-glazing', 844, 390],
+  ['roller-chain', 667, 375],
+  ['telescope', 667, 375],
+] as const)
+  test(`${slug}: clear of the title and controls on a phone held sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, slug);
+    await button(page, 'Take apart').click();
+    await rest(page);
+    const covered = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas')!;
+      const stage = canvas.stage as unknown as {
+        parts: Map<string, { meshes: { mesh: import('three').Mesh }[] }>;
+        camera: import('three').Camera;
+      };
+      const at = canvas.getBoundingClientRect();
+      const over = ['plate', 'tools', 'dock', 'fold'].map((name) => ({
+        name,
+        box: document.querySelector(`.exhibit .${name}`)!.getBoundingClientRect(),
+      }));
+      const hit = new Set<string>();
+      for (const { meshes } of stage.parts.values())
+        for (const { mesh } of meshes) {
+          const points = mesh.geometry.attributes.position;
+          const v = mesh.position.clone();
+          for (let i = 0; i < points.count; i++) {
+            v.fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld).project(stage.camera);
+            const x = at.left + ((v.x + 1) / 2) * at.width;
+            const y = at.top + ((1 - v.y) / 2) * at.height;
+            for (const { name, box } of over)
+              if (x > box.left && x < box.right && y > box.top && y < box.bottom) hit.add(name);
+          }
+        }
+      return [...hit];
+    });
+    expect(covered).toEqual([]);
+  });
+
+test('a picture stands in until the model is ready', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/_astro\/stage\..*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/objects/human-heart');
+  const poster = page.locator('.poster');
+  await expect(poster).toBeVisible();
+  release();
+  await rest(page);
+  await expect(poster).toBeHidden();
+});
+
 test('modes switch cleanly in any order, and the model rests when it can', async ({ page }) => {
   await open(page, 'brushed-dc-motor');
   await button(page, 'Take apart').click();
@@ -115,6 +218,102 @@ test('modes switch cleanly in any order, and the model rests when it can', async
   await button(page, 'Unfold').click();
   await rest(page);
   expect(await exploded(page)).toBe(0);
+});
+
+test('any object can be drawn flat from three sides, closed or laid out', async ({ page }) => {
+  // Nearly parallel rays are what makes it a drawing.
+  const lens = () => page.evaluate(() => document.querySelector('canvas')!.stage.camera.fov);
+  await open(page, 'metronome');
+  const solid = await lens();
+  await button(page, 'Take apart').click();
+  await button(page, '2D').click();
+  for (const side of ['Front', 'Side', 'Top']) {
+    await button(page, side).click();
+    await rest(page);
+    await expect(button(page, side)).toHaveAttribute('aria-pressed', 'true');
+    expect(await lens()).toBeLessThan(solid / 10);
+  }
+  expect(await exploded(page)).toBe(1);
+  await page.getByRole('slider').fill('0');
+  await rest(page);
+  expect(await lens()).toBeCloseTo(solid, 1);
+  await button(page, 'Unfold').click();
+  await rest(page);
+  expect(await exploded(page)).toBe(1);
+  expect(await lens()).toBeCloseTo(solid, 1);
+});
+
+// The address is how people show each other what they are looking at.
+test('a link opens the same view: mode, position, side and part @smoke', async ({ page }) => {
+  await page.goto('/objects/brushed-dc-motor?view=cutaway&at=0.4#commutator');
+  await rest(page);
+  await expect(button(page, 'Cutaway')).toHaveAttribute('aria-pressed', 'true');
+  expect(Number(await page.getByRole('slider').inputValue())).toBeCloseTo(0.4, 2);
+  await expect(page.locator('#commutator')).toBeVisible();
+
+  await button(page, '2D').click();
+  await button(page, 'Top').click();
+  await expect(page).toHaveURL(/\?view=flat&at=1&side=top#commutator$/);
+  await button(page, 'Unfold').click();
+  await button(page, 'Take apart').click();
+  await expect(page).toHaveURL(/\?apart=1#commutator$/);
+  await page.reload();
+  await rest(page);
+  expect(await exploded(page)).toBe(1);
+  await button(page, 'Put together').click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/objects\/brushed-dc-motor$/);
+});
+
+test('a link with nonsense in it still opens the object', async ({ page }) => {
+  await page.goto('/objects/brushed-dc-motor?view=toString&apart=lots&at=-9&side=up&ref=chat#nothing');
+  await rest(page);
+  await expect(button(page, 'Unfold')).toHaveAttribute('aria-pressed', 'true');
+  expect(await exploded(page)).toBe(0);
+  // What is not ours stays in the address.
+  await button(page, 'Take apart').click();
+  await expect(page).toHaveURL(/ref=chat&apart=1/);
+});
+
+test('the sitemap lists every page once, under the address the page gives itself', async ({
+  page,
+  request,
+}) => {
+  const reply = await request.get('/sitemap.xml');
+  expect(reply.headers()['content-type']).toContain('xml');
+  const listed = [...(await reply.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  const paths = ['/', '/collections', '/about', ...[...EXHIBITS, ...LIGHT].map((s) => `/objects/${s}`)];
+  expect(listed.map((url) => new URL(url).pathname).sort()).toEqual(paths.sort());
+  for (const path of ['/', '/collections', '/objects/taco']) {
+    await page.goto(path);
+    expect(listed).toContain(await page.locator('link[rel=canonical]').getAttribute('href'));
+    await expect(page.locator('link[rel=sitemap]')).toHaveAttribute('href', '/sitemap.xml');
+  }
+});
+
+test('the content policy allows the site and nothing else', async ({ page }) => {
+  const refused: string[] = [];
+  page.on('console', (m) => m.text().includes('Content Security Policy') && refused.push(m.text()));
+  for (const path of [
+    '/',
+    '/collections?q=commutator',
+    '/about',
+    '/404',
+    '/objects/human-heart',
+    '/objects/taco',
+  ]) {
+    await page.goto(path);
+    if (path.startsWith('/objects')) await rest(page);
+  }
+  expect(refused).toEqual([]);
+  // A script that somebody managed to put in the page does not run.
+  await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'window.planted = true';
+    document.body.append(script);
+  });
+  expect(await page.evaluate(() => 'planted' in window)).toBe(false);
+  expect(refused).toHaveLength(1);
 });
 
 test('the house can be built step by step', async ({ page }) => {
@@ -139,6 +338,94 @@ test('isolating hides the rest and gives it back', async ({ page }) => {
   await expect(button(page, 'Isolate')).toHaveAttribute('aria-pressed', 'false');
 });
 
+// Grouped, so that the workers share them out.
+for (let i = 0; i < LIGHT.length; i += 6) {
+  const group = LIGHT.slice(i, i + 6);
+  test(`light models open and close: ${group[0]} to ${group.at(-1)}`, async ({ page }) => {
+    test.slow();
+    // Small and without travel: this looks for models that break, not at how they move.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 480 });
+    for (const slug of group) {
+      await open(page, slug);
+      expect(await page.locator('[aria-labelledby=parts] [data-part]').count(), slug).toBeGreaterThan(2);
+      await button(page, 'Take apart').click();
+      await expect.poll(() => exploded(page), slug).toBe(1);
+      await button(page, 'Put together').click();
+      await expect.poll(() => exploded(page), slug).toBe(0);
+      for (const mode of ['Cutaway', '2D']) {
+        await button(page, mode).click();
+        await rest(page);
+        await expect(button(page, mode), slug).toHaveAttribute('aria-pressed', 'true');
+      }
+      const seen = await page.evaluate(() => ({
+        lens: document.querySelector('canvas')!.stage.camera.fov,
+        wide: document.documentElement.scrollWidth - innerWidth,
+      }));
+      expect(seen.lens, `${slug} is drawn flat`).toBeLessThan(5);
+      expect(seen.wide, `${slug} fits the width`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test('things on the bench can be dragged, thrown and nudged, and still open', async ({ page }) => {
+  await page.goto('/');
+  const mat = page.locator('.mat');
+  await mat.scrollIntoViewIfNeeded();
+  await page.evaluate(() =>
+    document.querySelector('.mat')!.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  const thing = mat.getByRole('link').first();
+  const place = () => thing.evaluate((e) => [e.getBoundingClientRect().x, e.getBoundingClientRect().y]);
+  const [x, y] = await place();
+  const box = (await thing.boundingBox())!;
+  const [px, py] = [box.x + box.width / 2, box.y + box.height / 2];
+
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  await page.mouse.move(px + 10, py + 10);
+  await page.mouse.move(px + 110, py + 70, { steps: 8 });
+  // Held, it is exactly where the pointer took it.
+  const held = await place();
+  expect(held[0] - x).toBeCloseTo(100, 0);
+  expect(held[1] - y).toBeCloseTo(60, 0);
+  // A pause before letting go is not a throw, and letting go is not a click.
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect.poll(place).toEqual(held);
+  expect(new URL(page.url()).pathname).toBe('/');
+
+  // Thrown at the wall, it stays on the mat.
+  await page.mouse.move(px + 100, py + 60);
+  await page.mouse.down();
+  await page.mouse.move(px + 50, py + 60);
+  await page.mouse.move(px - 700, py + 60, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await place())[0] - (await mat.boundingBox())!.x, { intervals: [600, 200] })
+    .toBeCloseTo(0, 0);
+
+  await thing.focus();
+  const [from] = await place();
+  await page.keyboard.press('ArrowRight');
+  expect((await place())[0] - from).toBeCloseTo(16, 0);
+  const href = (await thing.getAttribute('href'))!;
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await rest(page);
+});
+
+test('another box holds other things', async ({ page }) => {
+  await page.goto('/');
+  const inside = () =>
+    page.locator('.hero[data-boxes] a').evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).pathname));
+  const before = await inside();
+  expect(before.length).toBe(8);
+  await button(page, 'Pack another box').click();
+  await expect.poll(async () => (await inside()).some((h) => before.includes(h))).toBe(false);
+  expect((await inside()).length).toBe(8);
+});
+
 test('works from the keyboard alone', async ({ page }) => {
   await open(page, 'brushed-dc-motor');
   const camera = () => page.evaluate(() => document.querySelector('canvas')!.stage.camera.position.toArray());
@@ -151,7 +438,7 @@ test('works from the keyboard alone', async ({ page }) => {
   await page.keyboard.press('0');
   await rest(page);
   const back = await camera();
-  expect(Math.max(...back.map((v, i) => Math.abs(v - before[i])))).toBeLessThan(0.01);
+  expect(Math.max(...back.map((v, i) => Math.abs(v - before[i])))).toBeLessThan(1e-6);
 
   await page.getByRole('slider').focus();
   await page.keyboard.press('End');
@@ -247,6 +534,10 @@ test.describe('without JavaScript', () => {
       expect(ids.length).toBeGreaterThan(5);
       for (const id of ids) await expect(page.locator(`#${id}`)).toBeVisible();
     }
+    await page.goto('/collections');
+    expect(await page.locator('main a[href^="/objects/"]').count()).toBeGreaterThanOrEqual(
+      EXHIBITS.length + LIGHT.length,
+    );
   });
 });
 
@@ -300,9 +591,12 @@ for (const [width, height] of SIZES) {
   }
 }
 
-for (const path of [...PAGES, '/objects/brushed-dc-motor#commutator']) {
+// One light object per background, because contrast depends on it.
+const TINTED = [...new Map(things.map((t) => [t.tint, `/objects/${t.slug}`])).values()];
+for (const path of new Set([...PAGES, ...TINTED, '/objects/brushed-dc-motor#commutator'])) {
   test(`no accessibility violations: ${path}`, async ({ page }) => {
     await page.goto(path);
+    if (path === '/') await page.locator('.exhibit').scrollIntoViewIfNeeded();
     if (path === '/' || path.startsWith('/objects')) await rest(page);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -334,4 +628,45 @@ test('every link inside the site leads somewhere', async ({ page, request }) => 
     }
     if (url.hash) expect(pages.get(url.pathname), href).toContain(`id="${url.hash.slice(1)}"`);
   }
+});
+
+test('the name comes together at the end of the page', async ({ page }) => {
+  await page.goto('/');
+  const turned = () =>
+    page
+      .locator('footer .word i')
+      .first()
+      .evaluate((el) => Math.abs(Number.parseFloat(getComputedStyle(el).rotate) || 0));
+  await expect.poll(turned).toBeGreaterThan(20);
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect.poll(turned).toBe(0);
+});
+
+test('the letters turn to a mouse, and hold still for reduced motion', async ({ page }) => {
+  const letter = page.locator('.hero .word i').first();
+  const face = async () => {
+    await page.goto('/');
+    const box = (await page.locator('.hero .word').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  };
+  await face();
+  await expect.poll(() => letter.evaluate((el) => el.style.transform)).toContain('rotateY');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await face();
+  expect(await letter.evaluate((el) => el.style.transform)).toBe('');
+  expect(
+    await page.evaluate(() => document.querySelector('.hero')!.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+});
+
+test('scroll-driven styles survive the build', async ({ page }) => {
+  await page.goto('/collections');
+  const veil = () =>
+    page
+      .locator('header')
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::before').opacity);
+  await expect.poll(veil).toBe('0');
+  await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  await expect.poll(veil).toBe('1');
 });

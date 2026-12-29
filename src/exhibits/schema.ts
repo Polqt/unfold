@@ -8,7 +8,14 @@ export const CATEGORIES = [
   'Electrical Engineering',
   'Electronics and Computing',
   'Science',
+  'Physics',
+  'Chemistry',
   'Biology and Anatomy',
+  'Medicine',
+  'Earth Science',
+  'Mathematics',
+  'History',
+  'Agriculture',
   'Carpentry and Tools',
   'Transportation',
   'Aerospace',
@@ -20,7 +27,8 @@ export const CATEGORIES = [
 ] as const;
 
 export const MODES = ['unfold', 'cutaway', 'motion', 'build'] as const;
-export type Mode = (typeof MODES)[number];
+/** Every exhibit can also be seen as a drawing, so manifests do not list it. */
+export type Mode = (typeof MODES)[number] | 'flat';
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
@@ -126,8 +134,12 @@ export const exhibitSchema = z
         fail(`${c.id}: cites no source`);
     }
 
-    const has = (m: Mode) => x.modes.includes(m);
+    const has = (m: (typeof MODES)[number]) => x.modes.includes(m);
     if (has('cutaway') !== !!x.cutaway) fail('cutaway mode needs a cutaway block, and vice versa');
+    // The plane enters at `from`. The other way round, the whole object vanishes on the way in.
+    const c = x.cutaway;
+    if (c && !(c.from > c.initial && c.initial >= c.to))
+      fail('a cutaway runs from the front of the object to the back');
     if (has('motion') !== !!x.motion) fail('motion mode needs a motion block, and vice versa');
     if (has('build') !== x.steps.length > 0) fail('build mode needs steps, and vice versa');
 
@@ -139,6 +151,18 @@ export const exhibitSchema = z
 export type Exhibit = z.infer<typeof exhibitSchema>;
 export type ExhibitInput = z.input<typeof exhibitSchema>;
 export type Component = Exhibit['components'][number];
+
+type Depth = 'purpose' | 'material' | 'process' | 'rationale' | 'failure' | 'relations';
+export type ShownPart = Omit<Component, Depth> & Partial<Pick<Component, Depth>>;
+
+/** What the page and the stage can draw: a full exhibit, or a light model with only the essentials. */
+export type Shown = Omit<Exhibit, 'components' | 'overview' | 'order'> & {
+  components: ShownPart[];
+  overview: Pick<Exhibit['overview'], 'what'> & Partial<Exhibit['overview']>;
+  /** The file in src/things a light model is in. Those are not held to the exhibit schema. */
+  light?: string;
+  tint?: string;
+};
 
 export function citations(texts: string[]): string[] {
   return texts.flatMap((t) => [...t.matchAll(/\[\^([a-z0-9-]+)\]/g)].map((m) => m[1]));

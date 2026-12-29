@@ -1,0 +1,12 @@
+---
+import { objects } from '../exhibits';
+import { plain } from '../exhibits/cite';
+
+// Close to two thousand rows, so each carries only what is its own. This component has no styles, because
+// they would put an attribute on every element: collections.astro has them.
+const parts = objects
+  .flatMap((o) => o.components.map((c) => ({ ...c, o })))
+  .sort((a, b) => a.name.localeCompare(b.name));
+---
+
+{parts.map((p) => <li data-text={plain(p.summary)}><a href={`/objects/${p.o.slug}#${p.id}`}><span>{p.name}</span> <span class="note">{p.o.title}</span></a></li>)}

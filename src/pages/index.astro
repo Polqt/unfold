@@ -1,41 +1,297 @@
 ---
+import Bench from '../components/Bench.astro';
+import Box from '../components/Box.astro';
 import Collection from '../components/Collection.astro';
 import Exhibit from '../components/Exhibit.svelte';
-import { exhibits } from '../exhibits';
+import Word from '../components/Word.astro';
+import { exhibits, objects } from '../exhibits';
 import Page from '../layouts/Page.astro';
 
 const [featured] = exhibits;
+const parts = objects.flatMap((o) => o.components.map((c) => ({ ...c, of: o.title })));
+const busiest = objects.reduce((a, b) => (b.components.length > a.components.length ? b : a));
+const pages = new Set(objects.flatMap((o) => Object.values(o.sources).map((s) => s.url)));
+const lines: [string, string | number][] = [
+  ['Objects', objects.length],
+  ['With a full article', exhibits.length],
+  ['Sources', pages.size],
+  [`Most parts: ${busiest.title}`, busiest.components.length],
+  ['Screws left over', 0],
+];
+
+/** Every one of the nine full exhibits is in here, among the light ones. */
+const [one, two, three] = [
+  [
+    'record-player',
+    'hamburger',
+    'human-heart',
+    'planetary-gears',
+    'umbrella',
+    'electric-guitar',
+    'avocado',
+    'ballpoint-pen',
+    'camera',
+    'turbofan-engine',
+  ],
+  [
+    'suspension-bridge',
+    'volcano',
+    'brushed-dc-motor',
+    'sushi',
+    'light-bulb',
+    'saturn-v',
+    'human-eye',
+    'padlock',
+    'tent',
+    'timber-frame-house',
+  ],
+  [
+    'dovetail-drawer',
+    'doughnut',
+    'game-controller',
+    'earth',
+    'drum',
+    'ice-cream-cone',
+    'processor-cooler',
+    'cassette',
+    'tooth',
+    'tram',
+  ],
+];
 ---
 
 <Page
   title="Unfold: The world, disassembled"
   description="Take everyday objects apart and see why every piece is there. An interactive museum of how things are designed, made and put together."
 >
-  <Exhibit exhibit={featured} hero client:load />
-  <section class="more" aria-labelledby="more">
-    <div class="intro">
-      <h2 id="more">The extraordinary inside the ordinary</h2>
-      <p>
-        Every object here comes apart. Pull it open, pick a piece, and find out what it does, how it was made and what
-        happens when it fails.
-      </p>
+  <Box />
+  <section class="grid" aria-labelledby="ordinary">
+    <h2 class="loud" id="ordinary"><span>Nothing here</span> <span>is ordinary</span></h2>
+    <Collection only={one} />
+    <p class="bar" style="--tilt:-3deg">Warranty ends at this line</p>
+    <Collection only={two} />
+    <p class="bar" style="--tilt:2.5deg">Leftover screws go here</p>
+    <Collection only={three} />
+    <a class="pill" href="/collections">See all {objects.length} objects</a>
+  </section>
+  <section class="try" aria-label="Try one">
+    <Exhibit exhibit={featured} hero client:visible={{ rootMargin: '600px' }} />
+  </section>
+  <Bench />
+  <section class="sum" aria-labelledby="sum">
+    <h2 class="loud" id="sum"><span>It all</span> <span>adds up</span></h2>
+    <div class="slot">
+      <div class="receipt">
+        <div class="shop"><Word /></div>
+        <p>Thank you for taking things apart</p>
+        <dl>
+          {
+            lines.map(([name, count]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{count}</dd>
+              </div>
+            ))
+          }
+          <div class="total">
+            <dt>Total parts</dt>
+            <dd>{parts.length.toLocaleString('en')}</dd>
+          </div>
+        </dl>
+        <p>No refunds on opened objects</p>
+        <span class="code"></span>
+      </div>
     </div>
-    <Collection />
+  </section>
+  <section class="end" aria-labelledby="end">
+    <h2 class="loud" id="end"><span>Go on,</span> <span>open one</span></h2>
+    <div class="tape" aria-hidden="true">
+      <p>{objects.slice(0, 34).map((o) => o.title).join(' + ')}</p>
+    </div>
+    <a class="pill" id="any" href="/collections" data-slugs={objects.map((o) => o.slug).join(' ')}>Surprise me</a>
   </section>
 </Page>
 
+<script>
+  const any = document.querySelector<HTMLAnchorElement>('#any');
+  const slugs = any?.dataset.slugs?.split(' ') ?? [];
+  if (any) any.href = `/objects/${slugs[Math.floor(Math.random() * slugs.length)]}`;
+</script>
+
 <style>
-  .more {
-    padding: var(--s7) var(--edge) var(--s8);
-    background: var(--paper);
+  section {
+    padding: var(--s9) var(--edge) 0;
   }
-  .intro {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: var(--s3) var(--s5);
-    margin-bottom: var(--s6);
+  .grid {
+    max-width: 82rem;
+    margin-inline: auto;
   }
-  .intro p {
-    max-width: 34rem;
+  .grid h2 {
+    margin-bottom: clamp(var(--s7), 7vw, 7rem);
+  }
+  .bar {
+    width: min(92%, 46rem);
+    margin: clamp(3.5rem, 8vw, 7rem) auto;
+    padding: 0.7em 1em 0.8em;
+    border-radius: 0.5rem;
+    background: var(--steel);
+    box-shadow: 0 0.75rem 1.25rem -0.5rem var(--cast);
+    color: var(--loud-ink);
+    font-size: clamp(1rem, 0.7rem + 1.5vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-transform: uppercase;
+    rotate: var(--tilt);
+  }
+  .pill {
+    display: block;
+    width: fit-content;
+    margin: clamp(var(--s7), 6vw, 6rem) auto 0;
+    padding: 1.1rem 2rem;
+    border-radius: var(--r-pill);
+    background: var(--loud);
+    color: var(--on-dark);
+    font-size: var(--t-lead);
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform var(--quick) var(--ease-out);
+  }
+  .pill:active {
+    transform: scale(0.97);
+  }
+  .pill:focus-visible {
+    border-radius: var(--r-pill);
+  }
+  .try {
+    padding-inline: 0;
+  }
+
+  .slot {
+    /* The paper comes out from behind this edge. */
+    overflow: clip;
+    overflow-clip-margin: 0;
+    margin-top: var(--s7);
+    padding: 0 1rem 2.5rem;
+    border-top: 0.625rem solid var(--ink);
+    border-radius: 0.3125rem 0.3125rem 0 0;
+    width: min(100%, 34rem);
+    margin-inline: auto;
+    filter: drop-shadow(0 0.75rem 1rem var(--cast-soft));
+  }
+  .receipt {
+    --tooth: 0.75rem;
+    width: min(100%, 25rem);
+    margin-inline: auto;
+    padding: 3rem 1.75rem 2.5rem;
+    background: var(--sheet);
+    rotate: -2.5deg;
+    transform-origin: top;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    /* A torn lower edge. */
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+  }
+  .shop {
+    width: 11rem;
+    margin: 0 auto var(--s4);
+  }
+  dl {
+    margin-block: var(--s5);
+    padding-block: var(--s4);
+    border-block: 2px dashed var(--ink-2);
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s4);
+    padding-block: var(--s1);
+    text-align: left;
+  }
+  .total {
+    margin-top: var(--s3);
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .code {
+    display: block;
+    height: 3.5rem;
+    margin-top: var(--s5);
+    background:
+      repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 9px, transparent 9px 11px, var(--ink) 11px 12px, transparent 12px 17px);
+  }
+
+  .end {
+    position: relative;
+    overflow: clip;
+    padding-bottom: var(--s9);
+  }
+  .end h2 {
+    position: relative;
+  }
+  .tape {
+    margin: clamp(1.5rem, 4vw, 3.5rem) -10vw 0;
+    padding-block: 0.6em;
+    background: var(--tape);
+    color: var(--on-dark);
+    font-size: clamp(1.25rem, 0.8rem + 1.8vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    rotate: -3deg;
+  }
+  .tape p {
+    width: max-content;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pill:hover {
+      background: var(--loud-press);
+    }
+  }
+  /* The page's own scrolling drives these, so nothing moves by itself and nothing needs a pause button. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .bar,
+      .receipt,
+      .tape p {
+        /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+      }
+      .bar {
+        animation-name: slide;
+        animation-range: entry 0% cover 45%;
+      }
+      .receipt {
+        animation-name: print;
+        animation-range: entry 0% cover 50%;
+      }
+      .tape p {
+        animation-name: pull;
+        animation-range: cover;
+      }
+    }
+  }
+  @keyframes slide {
+    from {
+      translate: calc(var(--tilt) / 1deg * 12vw) 0;
+      rotate: calc(var(--tilt) * -1.6);
+    }
+  }
+  @keyframes print {
+    from {
+      translate: 0 -92%;
+    }
+  }
+  @keyframes pull {
+    to {
+      translate: -45vw 0;
+    }
   }
 </style>

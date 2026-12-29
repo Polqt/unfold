@@ -101,7 +101,7 @@ export default {
       rationale:
         'Folding gives a large surface for making fluid in a small space. The ring shape means one muscle pulls evenly on every side of the lens.',
       failure:
-        'If fluid is made faster than it drains, pressure in the eye rises, which is linked to glaucoma. Many glaucoma drugs work here, by slowing production.[^ciliary-body]',
+        'If the fluid drains too slowly, pressure in the eye rises, which can lead to glaucoma. Many glaucoma drugs work here, by slowing production.[^ciliary-body]',
       relations: [
         { to: 'zonules', how: 'holds their outer ends' },
         { to: 'choroid', how: 'continues backwards into it' },
@@ -147,7 +147,7 @@ export default {
       rationale:
         'Left alone it would be rounder. Distant focus is made by stretching it and near focus by letting it go.[^lens]',
       failure:
-        'It loses its power to refocus. A child may have 15 dioptres of adjustment, and by about 50 fewer than 2 are left, hence reading glasses.[^accommodation] If it turns cloudy, that is a cataract.',
+        'It loses its power to refocus. By the usual test a child may have 15 dioptres of adjustment, and by about 50 fewer than 2 are left, hence reading glasses.[^accommodation] If it turns cloudy, that is a cataract.',
       relations: [
         { to: 'zonules', how: 'is held and stretched by them' },
         { to: 'vitreous', how: 'rests in a hollow in its front face' },
@@ -195,7 +195,7 @@ export default {
       rationale:
         'They lie in front of the light-sensing cells. They arch round the fovea, which has no vessels at all, and leave the sharpest spot clear.[^retina]',
       failure:
-        'They are the only small vessels a doctor can see directly, so changes in their width or shape are used as a sign of disease elsewhere in the body.[^retina]',
+        'A doctor can look straight at them through the pupil, so changes in their width or shape are used as a sign of disease elsewhere in the body.[^retina]',
       relations: [
         { to: 'retina', how: 'feed its inner layers' },
         { to: 'optic-nerve', how: 'enter and leave the eye through it' },
@@ -211,7 +211,7 @@ export default {
       anchor: [1.25, 0.55, 0.95],
       summary: 'The living screen at the back, where light becomes a nerve signal.',
       purpose:
-        'About 7 million cones see colour and detail in good light. Between 75 and 150 million rods see in the dark.[^retina]',
+        'About 5 million cones see colour and detail in good light. About 90 million rods see in the dark.[^photoreceptors]',
       material: 'Several thin layers of nerve cells with the rods and cones at the back.[^retina]',
       process:
         'Rods and cones pass their signals to other nerve cells, which begin to process the image before it leaves the eye.[^retina]',
@@ -235,7 +235,7 @@ export default {
       summary: 'A dark, blood-rich coat between the retina and the white of the eye.',
       purpose: 'It brings oxygen and nourishment to the outer layers of the retina.[^choroid]',
       material:
-        'Layers of blood vessels coloured by the dark pigment melanin. It is only 0.1 to 0.2 millimetres thick, and drawn thicker here.[^choroid]',
+        'Layers of blood vessels coloured by the dark pigment melanin.[^choroid] It is less than half a millimetre thick, and drawn thicker here.[^choroid-thickness]',
       process:
         'Larger vessels lie on the outside and finer ones nearer the retina, so the blood is spread into a thin sheet where it is needed.[^choroid]',
       rationale:
@@ -285,7 +285,7 @@ export default {
       process:
         'The fibres run across the inner face of the retina, meet at the optic disc and turn out through the wall together.[^optic-nerve]',
       rationale:
-        'There are far fewer fibres than light-sensing cells, so the retina must sum up what it sees first. At the fovea, one fibre may serve as few as 5 cells. Elsewhere it may serve thousands.[^optic-nerve]',
+        'There are far fewer fibres than light-sensing cells, so the retina must sum up what it sees first.[^optic-nerve] At the fovea each cone has a line of its own. Towards the edge, many cells share one fibre.[^vision]',
       failure:
         'Where it leaves there are no rods or cones, which gives every healthy eye a blind spot. Glaucoma damages the fibres themselves, and they do not grow back.[^optic-nerve]',
       relations: [
@@ -333,5 +333,23 @@ export default {
     'optic-nerve': wiki('Optic nerve', 'Optic_nerve'),
     muscles: wiki('Extraocular muscles', 'Extraocular_muscles'),
     ophthalmoscopy: wiki('Ophthalmoscopy', 'Ophthalmoscopy'),
+    vision: {
+      title: 'Anatomy and Physiology 2e, 14.1 Sensory Perception',
+      publisher: 'OpenStax',
+      url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception',
+      licence: 'CC BY-NC-SA 4.0',
+    },
+    photoreceptors: {
+      title: 'Human photoreceptor topography',
+      publisher: 'The Journal of Comparative Neurology, 1990',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/2324310/',
+      licence: 'Only the abstract was read',
+    },
+    'choroid-thickness': {
+      title: 'Evaluation of choroidal thickness in light-coloured eyes',
+      publisher: 'European Journal of Ophthalmology, 2022',
+      url: 'https://doi.org/10.1177/11206721211029470',
+      licence: 'Only the abstract was read',
+    },
   },
 } satisfies ExhibitInput;

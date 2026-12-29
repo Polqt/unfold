@@ -50,7 +50,7 @@ The sources below were read for facts, which are restated in new words.
 
 - Category: Architecture
 - Page: `/objects/timber-frame-house`
-- Modes: unfold, build
+- Modes: unfold, cutaway, build
 - Parts (20): Stone foundation, Frame, Sill beams, Posts, Wall plates, Tie beams, Braces, Studs and rails, Pegs, Floor, Joists, Floorboards, Roof, Rafters, Collar beams, Battens, Shingles, Wall panels, Wattle, Daub
 - Simplifications: A small, simplified box frame in the northern European manner, not a survey of a real building. Joints are shown closed, so the tenons inside them are not modelled. Door and window openings are framed but left empty, and the chimney, stairs and inner walls are left out. Sizes are plausible, not calculated, so do not build from them.
 
@@ -115,6 +115,9 @@ The sources below were read for facts, which are restated in new words.
 | [Optic nerve](https://en.wikipedia.org/wiki/Optic_nerve) | Wikipedia | CC BY-SA 4.0 |
 | [Extraocular muscles](https://en.wikipedia.org/wiki/Extraocular_muscles) | Wikipedia | CC BY-SA 4.0 |
 | [Ophthalmoscopy](https://en.wikipedia.org/wiki/Ophthalmoscopy) | Wikipedia | CC BY-SA 4.0 |
+| [Anatomy and Physiology 2e, 14.1 Sensory Perception](https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception) | OpenStax | CC BY-NC-SA 4.0 |
+| [Human photoreceptor topography](https://pubmed.ncbi.nlm.nih.gov/2324310/) | The Journal of Comparative Neurology, 1990 | Only the abstract was read |
+| [Evaluation of choroidal thickness in light-coloured eyes](https://doi.org/10.1177/11206721211029470) | European Journal of Ophthalmology, 2022 | Only the abstract was read |
 
 ## Human heart
 
@@ -136,6 +139,7 @@ The sources below were read for facts, which are restated in new words.
 | [Superior vena cava](https://en.wikipedia.org/wiki/Superior_vena_cava) | Wikipedia | CC BY-SA 4.0 |
 | [Coronary circulation](https://en.wikipedia.org/wiki/Coronary_circulation) | Wikipedia | CC BY-SA 4.0 |
 | [Cardiac conduction system](https://en.wikipedia.org/wiki/Cardiac_conduction_system) | Wikipedia | CC BY-SA 4.0 |
+| [Dynamics of Cell Generation and Turnover in the Human Heart](https://doi.org/10.1016/j.cell.2015.05.026) | Cell, 2015 | Only the abstract was read |
 
 ## Processor and cooler
 
@@ -206,6 +210,260 @@ The sources below were read for facts, which are restated in new words.
 | [Wood](https://en.wikipedia.org/wiki/Wood) | Wikipedia | CC BY-SA 4.0 |
 | [Oak](https://en.wikipedia.org/wiki/Oak) | Wikipedia | CC BY-SA 4.0 |
 | [Juglans nigra](https://en.wikipedia.org/wiki/Juglans_nigra) | Wikipedia | CC BY-SA 4.0 |
+
+## Light models
+
+246 smaller models with a name and a role for every part.
+Each was written after reading the Wikipedia article named beside it, licensed CC BY-SA 4.0.
+
+| Object | Page | Parts | Article |
+| --- | --- | --- | --- |
+| Hamburger | `/objects/hamburger` | Bottom bun, Lettuce, Patty, Cheese, Tomato, Top bun | [Hamburger](https://en.wikipedia.org/wiki/Hamburger) |
+| Ice cream cone | `/objects/ice-cream-cone` | Cone, Bottom scoop, Top scoop, Sauce, Cherry | [Ice cream cone](https://en.wikipedia.org/wiki/Ice_cream_cone) |
+| Pizza | `/objects/pizza` | Dough base, Tomato sauce, Cheese, Sausage, Basil | [Pizza](https://en.wikipedia.org/wiki/Pizza) |
+| Taco | `/objects/taco` | Tortilla, Meat, Lettuce, Tomato, Cheese | [Taco](https://en.wikipedia.org/wiki/Taco) |
+| Layer cake | `/objects/layer-cake` | Plate, Bottom sponge, Jam, Middle sponge, Cream, Icing, Candles | [Layer cake](https://en.wikipedia.org/wiki/Layer_cake) |
+| Doughnut | `/objects/doughnut` | Dough ring, Glaze, Sprinkles | [Doughnut](https://en.wikipedia.org/wiki/Doughnut) |
+| Sushi | `/objects/sushi` | Board, Rice, Wasabi, Fish, Seaweed band | [Sushi](https://en.wikipedia.org/wiki/Sushi) |
+| Hot dog | `/objects/hot-dog` | Bun, Sausage, Mustard | [Hot dog](https://en.wikipedia.org/wiki/Hot_dog) |
+| Bento | `/objects/bento` | Box, Divider, Rice, Fish, Vegetables, Lid | [Bento](https://en.wikipedia.org/wiki/Bento) |
+| Moka pot | `/objects/moka-pot` | Boiler, Funnel, Ground coffee, Filter and gasket, Top chamber, Handle, Lid | [Moka pot](https://en.wikipedia.org/wiki/Moka_pot) |
+| French press | `/objects/french-press` | Frame, Glass jug, Coffee, Mesh filter, Lid and plunger | [French press](https://en.wikipedia.org/wiki/French_press) |
+| Teapot | `/objects/teapot` | Body, Tea, Strainer, Tea leaves, Lid | [Teapot](https://en.wikipedia.org/wiki/Teapot) |
+| Vacuum flask | `/objects/vacuum-flask` | Outer body, Inner flask, Drink, Stopper, Cup | [Vacuum flask](https://en.wikipedia.org/wiki/Vacuum_flask) |
+| Pepper mill | `/objects/pepper-mill` | Fixed ring, Turning burr, Body, Peppercorns, Drive rod, Head, Nut | [Burr mill](https://en.wikipedia.org/wiki/Burr_mill) |
+| Rice cooker | `/objects/rice-cooker` | Body, Thermostat, Heating plate, Cooking bowl, Rice, Lid | [Rice cooker](https://en.wikipedia.org/wiki/Rice_cooker) |
+| Toaster | `/objects/toaster` | Base, Heating elements, Bread carriage, Slices, Shell | [Toaster](https://en.wikipedia.org/wiki/Toaster) |
+| Electric kettle | `/objects/kettle` | Power base, Heating element, Water, Jug, Handle, Lid | [Kettle](https://en.wikipedia.org/wiki/Kettle) |
+| Egg | `/objects/egg` | Shell, Membrane, Egg white, Yolk | [Egg](https://en.wikipedia.org/wiki/Egg) |
+| Avocado | `/objects/avocado` | Skin, Flesh, Seed | [Avocado](https://en.wikipedia.org/wiki/Avocado) |
+| Coconut | `/objects/coconut` | Husk, Shell, Flesh, Water | [Coconut](https://en.wikipedia.org/wiki/Coconut) |
+| Watermelon | `/objects/watermelon` | Rind, White rind, Flesh, Seeds | [Watermelon](https://en.wikipedia.org/wiki/Watermelon) |
+| Onion | `/objects/onion` | Dry skin, Outer layers, Middle layers, Inner layers, Bud | [Onion](https://en.wikipedia.org/wiki/Onion) |
+| Peach | `/objects/peach` | Skin, Flesh, Stone, Seed | [Peach](https://en.wikipedia.org/wiki/Peach) |
+| Earth | `/objects/earth` | Crust, Mantle, Outer core, Inner core | [Internal structure of Earth](https://en.wikipedia.org/wiki/Internal_structure_of_Earth) |
+| Sun | `/objects/sun` | Photosphere, Convective zone, Radiative zone, Core | [Sun](https://en.wikipedia.org/wiki/Sun) |
+| Saturn | `/objects/saturn` | Core, Metallic hydrogen, Outer layers, Inner ring, Outer ring | [Saturn](https://en.wikipedia.org/wiki/Saturn) |
+| Volcano | `/objects/volcano` | Magma chamber, Crust, Conduit, Older layers, Cone, Ash cloud | [Volcano](https://en.wikipedia.org/wiki/Volcano) |
+| Tooth | `/objects/tooth` | Enamel, Dentine, Pulp, Gum | [Tooth](https://en.wikipedia.org/wiki/Tooth) |
+| Tree trunk | `/objects/tree-trunk` | Heartwood, Sapwood, Growing layer, Inner bark, Outer bark | [Trunk (botany)](https://en.wikipedia.org/wiki/Trunk_(botany)) |
+| Flower | `/objects/flower` | Stem, Sepals, Petals, Stamens, Pistil | [Flower](https://en.wikipedia.org/wiki/Flower) |
+| Animal cell | `/objects/cell` | Membrane, Cytoplasm, Mitochondria, Nucleus, Nucleolus | [Cell (biology)](https://en.wikipedia.org/wiki/Cell_(biology)) |
+| Soil | `/objects/soil` | Bedrock, Broken rock, Subsoil, Topsoil, Plants | [Soil horizon](https://en.wikipedia.org/wiki/Soil_horizon) |
+| Pencil | `/objects/pencil` | Eraser, Ferrule, Casing, Core | [Pencil](https://en.wikipedia.org/wiki/Pencil) |
+| Fountain pen | `/objects/fountain-pen` | Cap, Barrel, Ink reservoir, Grip, Feed, Nib | [Fountain pen](https://en.wikipedia.org/wiki/Fountain_pen) |
+| Marker pen | `/objects/marker-pen` | End plug, Barrel, Ink core, Neck, Tip, Cap | [Marker pen](https://en.wikipedia.org/wiki/Marker_pen) |
+| Pencil sharpener | `/objects/pencil-sharpener` | Pencil, Body, Blade, Screw | [Pencil sharpener](https://en.wikipedia.org/wiki/Pencil_sharpener) |
+| Book | `/objects/book` | Back cover, Endpaper, Book block, Spine, Ribbon, Front cover | [Book](https://en.wikipedia.org/wiki/Book) |
+| Candle | `/objects/candle` | Holder, Wax, Wick, Flame | [Candle](https://en.wikipedia.org/wiki/Candle) |
+| Light bulb | `/objects/light-bulb` | Contact, Screw cap, Glass stem, Support wires, Filament, Bulb | [Incandescent light bulb](https://en.wikipedia.org/wiki/Incandescent_light_bulb) |
+| Matchbox | `/objects/matchbox` | Sleeve, Drawer, Matches | [Matchbox](https://en.wikipedia.org/wiki/Matchbox) |
+| Toothbrush | `/objects/toothbrush` | Handle, Grip, Outer bristles, Inner bristles | [Toothbrush](https://en.wikipedia.org/wiki/Toothbrush) |
+| Lipstick | `/objects/lipstick` | Base, Spiral, Inner tube, Cup, Stick, Cap | [Lipstick](https://en.wikipedia.org/wiki/Lipstick) |
+| Umbrella | `/objects/umbrella` | Handle, Shaft, Runner, Stretchers, Ribs, Canopy, Tip | [Umbrella](https://en.wikipedia.org/wiki/Umbrella) |
+| Suitcase | `/objects/suitcase` | Back shell, Pull handle, Wheels, Clothes, Straps, Front shell | [Suitcase](https://en.wikipedia.org/wiki/Suitcase) |
+| Mattress | `/objects/mattress` | Base layer, Springs, Edge support, Firm foam, Soft foam, Cover | [Mattress](https://en.wikipedia.org/wiki/Mattress) |
+| Sofa | `/objects/sofa` | Legs, Frame, Webbing, Seat cushions, Back, Arms, Pillow | [Couch](https://en.wikipedia.org/wiki/Couch) |
+| Hourglass | `/objects/hourglass` | Base, Fallen sand, Posts, Glass, Waiting sand, Top | [Hourglass](https://en.wikipedia.org/wiki/Hourglass) |
+| Matryoshka | `/objects/matryoshka` | Largest doll, Second doll, Third doll, Smallest doll | [Matryoshka doll](https://en.wikipedia.org/wiki/Matryoshka_doll) |
+| Snow globe | `/objects/snow-globe` | Base, Ground, Scene, Snow, Globe | [Snow globe](https://en.wikipedia.org/wiki/Snow_globe) |
+| Rubik's Cube | `/objects/rubiks-cube` | Core, Centres, Edges, Corners | [Rubik's Cube](https://en.wikipedia.org/wiki/Rubik's_Cube) |
+| Yo-yo | `/objects/yo-yo` | Left disc, Axle, String, Right disc | [Yo-yo](https://en.wikipedia.org/wiki/Yo-yo) |
+| Padlock | `/objects/padlock` | Key, Cylinder, Body, Locking balls, Shackle | [Padlock](https://en.wikipedia.org/wiki/Padlock) |
+| Gift | `/objects/gift` | Box, Tissue paper, Present, Lid, Bow | [Gift wrapping](https://en.wikipedia.org/wiki/Gift_wrapping) |
+| Soap dispenser | `/objects/soap-dispenser` | Bottle, Soap, Dip tube, Valve ball, Spring, Collar, Head | [Soap dispenser](https://en.wikipedia.org/wiki/Soap_dispenser) |
+| Watch | `/objects/watch` | Case back, Movement, Case and strap, Dial, Hands, Crystal | [Watch](https://en.wikipedia.org/wiki/Watch) |
+| AA battery | `/objects/aa-battery` | Negative cap, Label, Can, Cathode, Separator, Anode, Collector | [AA battery](https://en.wikipedia.org/wiki/AA_battery) |
+| Button cell | `/objects/button-cell` | Can, Cathode, Separator, Anode, Gasket, Cap | [Button cell](https://en.wikipedia.org/wiki/Button_cell) |
+| LED | `/objects/led` | Legs, Lead frame, Chip, Bond wire, Lens | [Light-emitting diode](https://en.wikipedia.org/wiki/Light-emitting_diode) |
+| Smartphone | `/objects/smartphone` | Back cover, Cameras, Battery, Main board, Frame, Display, Cover glass | [Smartphone](https://en.wikipedia.org/wiki/Smartphone) |
+| Laptop | `/objects/laptop` | Bottom cover, Battery, Main board, Fan, Keyboard deck, Keys, Screen | [Laptop](https://en.wikipedia.org/wiki/Laptop) |
+| Computer mouse | `/objects/mouse` | Base, Lens, Circuit board, Scroll wheel, Shell | [Computer mouse](https://en.wikipedia.org/wiki/Computer_mouse) |
+| Hard disk | `/objects/hard-disk` | Circuit board, Case, Motor, Platters, Magnet, Arm, Lid | [Hard disk drive](https://en.wikipedia.org/wiki/Hard_disk_drive) |
+| Cassette | `/objects/cassette` | Back shell, Slip sheet, Tape, Reels, Pressure pad, Front shell | [Cassette tape](https://en.wikipedia.org/wiki/Cassette_tape) |
+| Floppy disk | `/objects/floppy-disk` | Back shell, Lower liner, Hub, Disk, Upper liner, Front shell, Shutter | [Floppy disk](https://en.wikipedia.org/wiki/Floppy_disk) |
+| Record player | `/objects/record-player` | Feet, Plinth, Motor, Platter, Mat, Record, Tonearm | [Phonograph](https://en.wikipedia.org/wiki/Phonograph) |
+| Loudspeaker | `/objects/loudspeaker` | Cabinet, Magnet, Voice coil, Basket, Cone, Tweeter, Front panel | [Loudspeaker](https://en.wikipedia.org/wiki/Loudspeaker) |
+| Headphones | `/objects/headphones` | Left cup, Left driver, Left cushion, Headband, Right cushion, Right driver, Right cup | [Headphones](https://en.wikipedia.org/wiki/Headphones) |
+| Microphone | `/objects/microphone` | Connector, Handle, Transformer, Magnet, Coil, Diaphragm, Grille | [Microphone](https://en.wikipedia.org/wiki/Microphone) |
+| Camera | `/objects/camera` | Rear screen, Main board, Sensor, Shutter, Body, Mount, Lens barrel, Front glass | [Camera](https://en.wikipedia.org/wiki/Camera) |
+| Game controller | `/objects/game-controller` | Lower shell, Motors, Circuit board, Sticks, Direction pad, Buttons, Upper shell | [Game controller](https://en.wikipedia.org/wiki/Game_controller) |
+| Robot vacuum | `/objects/robot-vacuum` | Brushes, Wheels, Chassis, Battery, Circuit board, Dust bin, Bumper and shell, Laser turret | [Robotic vacuum cleaner](https://en.wikipedia.org/wiki/Robotic_vacuum_cleaner) |
+| Torch | `/objects/torch` | End cap, Spring, Batteries, Body, Switch, Lamp, Reflector, Head, Window | [Flashlight](https://en.wikipedia.org/wiki/Flashlight) |
+| Plug | `/objects/plug` | Pins, Base, Terminals, Fuse, Cable, Cover | [AC power plugs and sockets](https://en.wikipedia.org/wiki/AC_power_plugs_and_sockets) |
+| Football | `/objects/football` | Panels, Lining, Bladder | [Ball (association football)](https://en.wikipedia.org/wiki/Ball_(association_football)) |
+| Baseball | `/objects/baseball` | Cover, Outer yarn, Inner yarn, Core | [Baseball (ball)](https://en.wikipedia.org/wiki/Baseball_(ball)) |
+| Golf ball | `/objects/golf-ball` | Dimpled cover, Mantle, Core | [Golf ball](https://en.wikipedia.org/wiki/Golf_ball) |
+| Tennis ball | `/objects/tennis-ball` | Felt, Seam, Rubber shell | [Tennis ball](https://en.wikipedia.org/wiki/Tennis_ball) |
+| Skateboard | `/objects/skateboard` | Wheels, Bearings, Trucks, Bushings, Deck, Grip tape | [Skateboard](https://en.wikipedia.org/wiki/Skateboard) |
+| Dumbbell | `/objects/dumbbell` | Left collar, Left plates, Bar, Right plates, Right collar | [Dumbbell](https://en.wikipedia.org/wiki/Dumbbell) |
+| Dart | `/objects/dart` | Flight, Shaft, Barrel, Point | [Darts](https://en.wikipedia.org/wiki/Darts) |
+| Table tennis racket | `/objects/table-tennis-racket` | Back rubber, Back sponge, Back handle, Blade, Front handle, Front sponge, Front rubber | [Table tennis racket](https://en.wikipedia.org/wiki/Table_tennis_racket) |
+| Drum | `/objects/drum` | Lower hoop, Lower skin, Snares, Shell, Tension rods, Upper skin, Upper hoop, Sticks | [Drum](https://en.wikipedia.org/wiki/Drum) |
+| Electric guitar | `/objects/electric-guitar` | Body, Neck, Frets, Tuners, Pickguard, Pickups, Bridge, Knobs, Strings | [Electric guitar](https://en.wikipedia.org/wiki/Electric_guitar) |
+| Xylophone | `/objects/xylophone` | Frame, Pads, Bars, Pins, Mallets | [Xylophone](https://en.wikipedia.org/wiki/Xylophone) |
+| Maraca | `/objects/maraca` | Handle, Collar, Head, Seeds | [Maraca](https://en.wikipedia.org/wiki/Maraca) |
+| Tambourine | `/objects/tambourine` | Frame, Jingles, Pins, Skin, Tacks | [Tambourine](https://en.wikipedia.org/wiki/Tambourine) |
+| Bell | `/objects/bell` | Clapper, Bell, Crown, Yoke, Pivots | [Bell](https://en.wikipedia.org/wiki/Bell) |
+| Tyre | `/objects/tyre` | Tread, Belts, Body ply, Beads, Rim | [Tire](https://en.wikipedia.org/wiki/Tire) |
+| Bicycle wheel | `/objects/bicycle-wheel` | Quick release, Axle, Hub, Spokes, Rim, Inner tube, Tyre | [Bicycle wheel](https://en.wikipedia.org/wiki/Bicycle_wheel) |
+| Spark plug | `/objects/spark-plug` | Ground electrode, Washer, Shell, Insulator, Centre electrode, Terminal | [Spark plug](https://en.wikipedia.org/wiki/Spark_plug) |
+| Disc brake | `/objects/disc-brake` | Piston, Inner pad, Disc, Outer pad, Caliper | [Disc brake](https://en.wikipedia.org/wiki/Disc_brake) |
+| Hot air balloon | `/objects/hot-air-balloon` | Basket, Fuel, Burner, Ropes, Envelope, Vent | [Hot air balloon](https://en.wikipedia.org/wiki/Hot_air_balloon) |
+| Saturn V | `/objects/saturn-v` | First stage engines, First stage, Second stage, Interstage, Third stage, Lunar module, Adapter, Service module, Command module, Escape tower | [Saturn V](https://en.wikipedia.org/wiki/Saturn_V) |
+| Hubble Space Telescope | `/objects/hubble-space-telescope` | Instruments, Aft shroud, Main mirror, Second mirror, Tube, Solar panels, Aperture door | [Hubble Space Telescope](https://en.wikipedia.org/wiki/Hubble_Space_Telescope) |
+| Sailboat | `/objects/sailboat` | Keel, Rudder, Hull, Deck, Mast and boom, Mainsail, Jib | [Sailboat](https://en.wikipedia.org/wiki/Sailboat) |
+| Submarine | `/objects/submarine` | Propeller, Rudders and planes, Engine, Ballast tanks, Living space, Hull, Tower | [Submarine](https://en.wikipedia.org/wiki/Submarine) |
+| Helicopter | `/objects/helicopter` | Skids, Seats, Cabin, Tail boom, Tail rotor, Engine, Mast and swashplate, Main rotor | [Helicopter](https://en.wikipedia.org/wiki/Helicopter) |
+| Tram | `/objects/tram` | Track, Bogies, Floor, Seats, Body, Roof, Pantograph, Overhead wire | [Tram](https://en.wikipedia.org/wiki/Tram) |
+| Traffic light | `/objects/traffic-light` | Pole, Housing, Light panels, Lenses, Front, Visors | [Traffic light](https://en.wikipedia.org/wiki/Traffic_light) |
+| Quadcopter | `/objects/quadcopter` | Camera, Legs, Frame, Battery, Flight controller, Shell, Motors, Propellers | [Quadcopter](https://en.wikipedia.org/wiki/Quadcopter) |
+| CubeSat | `/objects/cubesat` | Lower antennas, Camera, Batteries, Computer, Radio, Frame, Solar panels | [CubeSat](https://en.wikipedia.org/wiki/CubeSat) |
+| Lifebuoy | `/objects/lifebuoy` | Foam core, Shell, Reflective bands, Grab rope | [Lifebuoy](https://en.wikipedia.org/wiki/Lifebuoy) |
+| Lighthouse | `/objects/lighthouse` | Rock, Stairs, Tower, Gallery, Lamp, Lens, Lantern room | [Lighthouse](https://en.wikipedia.org/wiki/Lighthouse) |
+| Wind turbine | `/objects/wind-turbine` | Blades, Hub, Main shaft, Gearbox, Generator, Nacelle, Yaw drive, Tower | [Wind turbine](https://en.wikipedia.org/wiki/Wind_turbine) |
+| Windmill | `/objects/windmill` | Flour sack, Millstones, Upright shaft, Tower, Wind shaft, Cap, Sails | [Windmill](https://en.wikipedia.org/wiki/Windmill) |
+| Road | `/objects/road` | Ground, Sub-base, Base, Binder course, Surface course, Markings | [Road surface](https://en.wikipedia.org/wiki/Road_surface) |
+| Double glazing | `/objects/double-glazing` | Frame, Inner pane, Spacer, Seal, Outer pane, Bead | [Insulated glazing](https://en.wikipedia.org/wiki/Insulated_glazing) |
+| Cavity wall | `/objects/cavity-wall` | Plaster, Inner wall, Insulation, Wall ties, Outer wall | [Cavity wall](https://en.wikipedia.org/wiki/Cavity_wall) |
+| Fire hydrant | `/objects/fire-hydrant` | Shoe, Main valve, Stem, Lower barrel, Upper barrel, Outlet caps, Bonnet | [Fire hydrant](https://en.wikipedia.org/wiki/Fire_hydrant) |
+| Post box | `/objects/post-box` | Base, Letters, Cage, Body, Door, Cap | [Post box](https://en.wikipedia.org/wiki/Post_box) |
+| Fire extinguisher | `/objects/fire-extinguisher` | Agent, Cylinder, Dip tube, Valve, Gauge, Hose, Pin, Lever | [Fire extinguisher](https://en.wikipedia.org/wiki/Fire_extinguisher) |
+| Solar panel | `/objects/solar-panel` | Junction box, Back sheet, Lower film, Cells, Upper film, Glass, Frame | [Solar panel](https://en.wikipedia.org/wiki/Solar_panel) |
+| Tent | `/objects/tent` | Pegs, Groundsheet, Sleeping bag, Inner tent, Poles, Flysheet | [Tent](https://en.wikipedia.org/wiki/Tent) |
+| Igloo | `/objects/igloo` | Snow floor, Sleeping platform, Lamp, Tunnel, Snow blocks, Top block | [Igloo](https://en.wikipedia.org/wiki/Igloo) |
+| Beehive | `/objects/beehive` | Stand, Brood frames, Brood box, Queen excluder, Honey frames, Honey box, Roof | [Beehive](https://en.wikipedia.org/wiki/Beehive) |
+| Well | `/objects/well` | Ground, Groundwater, Lining, Wall, Bucket, Windlass, Roof | [Well](https://en.wikipedia.org/wiki/Well) |
+| Nest box | `/objects/nest-box` | Back board, Sides and floor, Nest, Eggs, Front, Roof | [Nest box](https://en.wikipedia.org/wiki/Nest_box) |
+| Ball bearing | `/objects/ball-bearing` | Outer ring, Balls, Cage, Inner ring, Shield | [Ball bearing](https://en.wikipedia.org/wiki/Ball_bearing) |
+| Planetary gears | `/objects/planetary-gears` | Carrier, Ring gear, Planet gears, Sun gear, Sun shaft | [Epicyclic gearing](https://en.wikipedia.org/wiki/Epicyclic_gearing) |
+| Hammer | `/objects/hammer` | Handle, Grip, Head, Wedge, Nail | [Hammer](https://en.wikipedia.org/wiki/Hammer) |
+| Screwdriver | `/objects/screwdriver` | Cap, Spare bits, Handle, Shaft, Magnet, Bit, Screw | [Screwdriver](https://en.wikipedia.org/wiki/Screwdriver) |
+| Paint roller | `/objects/paint-roller` | End cap, Core, Cover, Cage, Frame, Handle | [Paint roller](https://en.wikipedia.org/wiki/Paint_roller) |
+| Tape measure | `/objects/tape-measure` | Back case, Spring, Drum, Tape, Hook, Front case, Lock | [Tape measure](https://en.wikipedia.org/wiki/Tape_measure) |
+| Bolted joint | `/objects/bolted-joint` | Nut, Spring washer, Lower washer, Lower plate, Upper plate, Upper washer, Bolt | [Bolted joint](https://en.wikipedia.org/wiki/Bolted_joint) |
+| Hinge | `/objects/hinge` | Frame screws, Fixed leaf, Pin, Moving leaf, Door screws | [Hinge](https://en.wikipedia.org/wiki/Hinge) |
+| Spirit level | `/objects/spirit-level` | Body, Liquid, Bubble, Vial, Upright vials, End caps | [Spirit level](https://en.wikipedia.org/wiki/Spirit_level) |
+| Magnifying glass | `/objects/magnifying-glass` | Back rim, Lens, Front rim, Collar, Handle | [Magnifying glass](https://en.wikipedia.org/wiki/Magnifying_glass) |
+| Microscope | `/objects/microscope` | Base, Lamp, Condenser, Stage, Slide, Objectives, Arm, Tube and eyepiece | [Optical microscope](https://en.wikipedia.org/wiki/Optical_microscope) |
+| Telescope | `/objects/telescope` | Eyepiece, Focuser, Baffles, Tube, Main lens, Dew shield, Mount, Tripod | [Refracting telescope](https://en.wikipedia.org/wiki/Refracting_telescope) |
+| Compass | `/objects/compass` | Case, Dial, Pivot, Needle, Glass, Bezel | [Compass](https://en.wikipedia.org/wiki/Compass) |
+| Globe | `/objects/globe` | Base, Meridian, Axis, Oceans, Land | [Globe](https://en.wikipedia.org/wiki/Globe) |
+| Thermometer | `/objects/thermometer` | Board, Scale, Mercury, Glass tube, Clips | [Mercury-in-glass thermometer](https://en.wikipedia.org/wiki/Mercury-in-glass_thermometer) |
+| Newton's cradle | `/objects/newtons-cradle` | Base, Balls, Threads, Frame | [Newton's cradle](https://en.wikipedia.org/wiki/Newton's_cradle) |
+| Gyroscope | `/objects/gyroscope` | Outer gimbal, Inner gimbal, Rotor, Axle | [Gyroscope](https://en.wikipedia.org/wiki/Gyroscope) |
+| Leyden jar | `/objects/leyden-jar` | Outer foil, Chain, Inner foil, Jar, Lid, Rod and knob | [Leyden jar](https://en.wikipedia.org/wiki/Leyden_jar) |
+| Van de Graaff generator | `/objects/van-de-graaff-generator` | Base, Lower roller, Belt, Upper roller, Column, Terminal | [Van de Graaff generator](https://en.wikipedia.org/wiki/Van_de_Graaff_generator) |
+| Tesla coil | `/objects/tesla-coil` | Base, Primary coil, Former, Secondary coil, Top load | [Tesla coil](https://en.wikipedia.org/wiki/Tesla_coil) |
+| Electromagnet | `/objects/electromagnet` | Load, Coils, Core, Leads | [Electromagnet](https://en.wikipedia.org/wiki/Electromagnet) |
+| Transformer | `/objects/transformer` | Primary winding, Core, Secondary winding | [Transformer](https://en.wikipedia.org/wiki/Transformer) |
+| Prism | `/objects/prism` | White light, Prism, Spectrum | [Dispersive prism](https://en.wikipedia.org/wiki/Dispersive_prism) |
+| Plasma globe | `/objects/plasma-globe` | Base, Stem, Electrode, Filaments, Globe | [Plasma globe](https://en.wikipedia.org/wiki/Plasma_globe) |
+| Cathode-ray tube | `/objects/cathode-ray-tube` | Electron gun, Deflection coils, Beam, Glass funnel, Phosphor, Screen | [Cathode ray tube](https://en.wikipedia.org/wiki/Cathode_ray_tube) |
+| Crookes radiometer | `/objects/radiometer` | Foot, Spindle, Vanes, Bulb | [Crookes radiometer](https://en.wikipedia.org/wiki/Crookes_radiometer) |
+| Voltaic pile | `/objects/voltaic-pile` | Base, Zinc discs, Wet cloth, Copper discs, Rods, Top plate | [Voltaic pile](https://en.wikipedia.org/wiki/Voltaic_pile) |
+| Bunsen burner | `/objects/bunsen-burner` | Base, Gas inlet, Jet, Collar, Barrel, Flame | [Bunsen burner](https://en.wikipedia.org/wiki/Bunsen_burner) |
+| Erlenmeyer flask | `/objects/erlenmeyer-flask` | Stirring bar, Liquid, Flask, Stopper | [Erlenmeyer flask](https://en.wikipedia.org/wiki/Erlenmeyer_flask) |
+| Atom | `/objects/atom` | Protons, Neutrons, Inner shell, Outer shell | [Bohr model](https://en.wikipedia.org/wiki/Bohr_model) |
+| Water molecule | `/objects/water-molecule` | Left hydrogen, Left bond, Oxygen, Right bond, Right hydrogen | [Water](https://en.wikipedia.org/wiki/Water) |
+| Salt crystal | `/objects/salt-crystal` | First layer, Second layer, Third layer, Fourth layer | [Sodium chloride](https://en.wikipedia.org/wiki/Sodium_chloride) |
+| Diamond | `/objects/diamond-structure` | Bottom atoms, Lower atoms, Middle atoms, Upper atoms, Top atoms, Bonds | [Diamond cubic](https://en.wikipedia.org/wiki/Diamond_cubic) |
+| Buckyball | `/objects/buckyball` | Left atoms, Bonds, Right atoms | [Buckminsterfullerene](https://en.wikipedia.org/wiki/Buckminsterfullerene) |
+| Graphite | `/objects/graphite` | Bottom sheet, Second sheet, Third sheet, Top sheet | [Graphite](https://en.wikipedia.org/wiki/Graphite) |
+| Liebig condenser | `/objects/condenser` | Drip tip, Inner tube, Cooling water, Water jacket, Joint | [Condenser (laboratory)](https://en.wikipedia.org/wiki/Condenser_(laboratory)) |
+| Daniell cell | `/objects/daniell-cell` | Copper pot, Copper sulfate, Clay pot, Acid, Zinc rod | [Daniell cell](https://en.wikipedia.org/wiki/Daniell_cell) |
+| Mortar and pestle | `/objects/mortar-and-pestle` | Mortar, Powder, Pestle | [Mortar and pestle](https://en.wikipedia.org/wiki/Mortar_and_pestle) |
+| Separatory funnel | `/objects/separatory-funnel` | Stem, Stopcock, Heavy layer, Light layer, Funnel, Stopper | [Separatory funnel](https://en.wikipedia.org/wiki/Separatory_funnel) |
+| Stethoscope | `/objects/stethoscope` | Diaphragm, Chestpiece, Tubing, Headset, Ear tips | [Stethoscope](https://en.wikipedia.org/wiki/Stethoscope) |
+| Syringe | `/objects/syringe` | Plunger, Seal, Liquid, Barrel, Hub, Needle | [Syringe](https://en.wikipedia.org/wiki/Syringe) |
+| Hip replacement | `/objects/hip-replacement` | Stem, Head, Liner, Cup | [Hip replacement](https://en.wikipedia.org/wiki/Hip_replacement) |
+| Dental implant | `/objects/dental-implant` | Jaw bone, Fixture, Gum, Abutment, Crown | [Dental implant](https://en.wikipedia.org/wiki/Dental_implant) |
+| Pacemaker | `/objects/pacemaker` | Back case, Battery, Circuit, Header, Leads, Front case | [Pacemaker](https://en.wikipedia.org/wiki/Pacemaker) |
+| Capsule | `/objects/capsule` | Body, Medicine, Cap | [Capsule (pharmacy)](https://en.wikipedia.org/wiki/Capsule_(pharmacy)) |
+| Inhaler | `/objects/inhaler` | Cap, Actuator, Valve, Canister | [Metered-dose inhaler](https://en.wikipedia.org/wiki/Metered-dose_inhaler) |
+| Otoscope | `/objects/otoscope` | Handle, Batteries, Lamp, Head, Speculum, Lens | [Otoscope](https://en.wikipedia.org/wiki/Otoscope) |
+| Pulse oximeter | `/objects/pulse-oximeter` | Lower jaw, Sensor, Finger, Lights, Upper jaw, Display | [Pulse oximetry](https://en.wikipedia.org/wiki/Pulse_oximetry) |
+| Stent | `/objects/stent` | Guide wire, Balloon, Mesh, Plaque, Artery | [Stent](https://en.wikipedia.org/wiki/Stent) |
+| IV drip | `/objects/iv-drip` | Tube, Clamp, Drip chamber, Bag, Label, Hook | [Intravenous therapy](https://en.wikipedia.org/wiki/Intravenous_therapy) |
+| Surgical mask | `/objects/surgical-mask` | Ear loops, Inner layer, Filter layer, Outer layer, Nose wire | [Surgical mask](https://en.wikipedia.org/wiki/Surgical_mask) |
+| Brain | `/objects/brain` | Brainstem, Cerebellum, Left half, Right half | [Human brain](https://en.wikipedia.org/wiki/Human_brain) |
+| Skin | `/objects/skin` | Fat layer, Blood vessels, Dermis, Hairs, Epidermis | [Human skin](https://en.wikipedia.org/wiki/Human_skin) |
+| Kidney | `/objects/kidney` | Back half, Cortex, Pyramids, Ureter, Artery and vein | [Kidney](https://en.wikipedia.org/wiki/Kidney) |
+| Lungs | `/objects/lungs` | Diaphragm, Left lung, Right lung, Bronchi, Windpipe | [Lung](https://en.wikipedia.org/wiki/Lung) |
+| Spinal disc | `/objects/spinal-disc` | Lower vertebra, Soft centre, Tough ring, Upper vertebra, Spinal cord | [Intervertebral disc](https://en.wikipedia.org/wiki/Intervertebral_disc) |
+| Neuron | `/objects/neuron` | Dendrites, Cell body, Axon, Myelin, Terminals | [Neuron](https://en.wikipedia.org/wiki/Neuron) |
+| Long bone | `/objects/long-bone` | Lower cartilage, Marrow, Compact bone, Spongy bone, Upper cartilage | [Long bone](https://en.wikipedia.org/wiki/Long_bone) |
+| Artery | `/objects/artery` | Red blood cells, Inner layer, Middle layer, Outer layer | [Artery](https://en.wikipedia.org/wiki/Artery) |
+| DNA | `/objects/dna` | First strand, Its bases, Matching bases, Second strand | [DNA](https://en.wikipedia.org/wiki/DNA) |
+| Bacterium | `/objects/bacterium` | Flagella, DNA, Ribosomes, Membrane, Cell wall | [Bacteria](https://en.wikipedia.org/wiki/Bacteria) |
+| Bacteriophage | `/objects/bacteriophage` | Tail fibres, Base plate, Sheath, Tube, DNA, Head | [Bacteriophage](https://en.wikipedia.org/wiki/Bacteriophage) |
+| Leaf | `/objects/leaf` | Lower skin, Spongy layer, Veins, Palisade layer, Upper skin | [Leaf](https://en.wikipedia.org/wiki/Leaf) |
+| Plant cell | `/objects/plant-cell` | Cell wall, Membrane, Vacuole, Nucleus, Chloroplasts, Mitochondria | [Plant cell](https://en.wikipedia.org/wiki/Plant_cell) |
+| Mitochondrion | `/objects/mitochondrion` | Outer membrane, Inner membrane, Folds, DNA | [Mitochondria](https://en.wikipedia.org/wiki/Mitochondria) |
+| Mushroom | `/objects/mushroom` | Mycelium, Stem, Ring, Gills, Cap | [Mushroom](https://en.wikipedia.org/wiki/Mushroom) |
+| Geode | `/objects/geode` | Rock, Banded layer, Crystals | [Geode](https://en.wikipedia.org/wiki/Geode) |
+| Aquifer | `/objects/aquifer` | Tight rock, Wet sand, Dry sand, Topsoil, Well | [Aquifer](https://en.wikipedia.org/wiki/Aquifer) |
+| Oil trap | `/objects/oil-trap` | Old rock, Water, Oil, Gas, Cap rock, Younger rock | [Anticline](https://en.wikipedia.org/wiki/Anticline) |
+| Geyser | `/objects/geyser` | Hot rock, Ground, Water, Cone, Eruption | [Geyser](https://en.wikipedia.org/wiki/Geyser) |
+| Aneroid barometer | `/objects/barometer` | Case, Pressure cell, Linkage, Dial, Hand, Glass | [Barometer](https://en.wikipedia.org/wiki/Barometer) |
+| Rain gauge | `/objects/rain-gauge` | Outer can, Rain, Measuring tube, Scale, Funnel | [Rain gauge](https://en.wikipedia.org/wiki/Rain_gauge) |
+| Seismometer | `/objects/seismometer` | Frame, Spring, Weight, Pen, Drum, Trace | [Seismometer](https://en.wikipedia.org/wiki/Seismometer) |
+| Weather balloon | `/objects/weather-balloon` | Radiosonde, Reflector, Parachute, Line, Balloon | [Weather balloon](https://en.wikipedia.org/wiki/Weather_balloon) |
+| Moon | `/objects/moon` | Crust, Mantle, Outer core, Inner core | [Internal structure of the Moon](https://en.wikipedia.org/wiki/Internal_structure_of_the_Moon) |
+| Mars | `/objects/mars` | Polar caps, Crust, Mantle, Core | [Mars](https://en.wikipedia.org/wiki/Mars) |
+| Jupiter | `/objects/jupiter` | Clouds, Hydrogen, Metallic hydrogen, Core | [Jupiter](https://en.wikipedia.org/wiki/Jupiter) |
+| Comet | `/objects/comet` | Dust tail, Gas tail, Nucleus, Coma | [Comet](https://en.wikipedia.org/wiki/Comet) |
+| Voyager 1 | `/objects/voyager` | Power units, Body, Golden Record, Instruments, Long boom, Antenna | [Voyager 1](https://en.wikipedia.org/wiki/Voyager_1) |
+| Apollo Lunar Module | `/objects/lunar-module` | Legs, Descent engine, Descent stage, Ladder, Ascent stage, Docking hatch | [Apollo Lunar Module](https://en.wikipedia.org/wiki/Apollo_Lunar_Module) |
+| James Webb Space Telescope | `/objects/webb-telescope` | Spacecraft bus, Sunshield, Frame, Primary mirror, Secondary mirror | [James Webb Space Telescope](https://en.wikipedia.org/wiki/James_Webb_Space_Telescope) |
+| Sputnik 1 | `/objects/sputnik` | Antennas, Rear half, Batteries, Transmitter, Front half | [Sputnik 1](https://en.wikipedia.org/wiki/Sputnik_1) |
+| 3D printer | `/objects/desktop-3d-printer` | Base, Bed, Print, Frame, Print head, Filament | [Fused filament fabrication](https://en.wikipedia.org/wiki/Fused_filament_fabrication) |
+| Sand casting | `/objects/sand-casting` | Drag, Lower sand, Casting, Upper sand, Cope, Molten metal | [Sand casting](https://en.wikipedia.org/wiki/Sand_casting) |
+| Injection moulding | `/objects/injection-moulding` | Hopper, Screw, Heated barrel, Fixed half, Part, Moving half | [Injection moulding](https://en.wikipedia.org/wiki/Injection_moulding) |
+| Vise | `/objects/vise` | Fixed jaw, Jaw plates, Workpiece, Moving jaw, Screw, Handle | [Vise](https://en.wikipedia.org/wiki/Vise) |
+| Micrometer | `/objects/micrometer` | Frame, Anvil, Object, Spindle, Sleeve, Thimble, Ratchet | [Micrometer (device)](https://en.wikipedia.org/wiki/Micrometer_(device)) |
+| Piston | `/objects/piston` | Rod cap, Connecting rod, Pin, Piston, Rings | [Piston](https://en.wikipedia.org/wiki/Piston) |
+| Clutch | `/objects/clutch` | Flywheel, Friction disc, Pressure plate, Diaphragm spring, Cover, Release bearing, Output shaft | [Clutch](https://en.wikipedia.org/wiki/Clutch) |
+| Gate valve | `/objects/gate-valve` | Body, Gate, Stem, Bonnet, Handwheel | [Gate valve](https://en.wikipedia.org/wiki/Gate_valve) |
+| Ball valve | `/objects/ball-valve` | Left end, Left seat, Ball, Right seat, Body, Handle | [Ball valve](https://en.wikipedia.org/wiki/Ball_valve) |
+| Centrifugal pump | `/objects/centrifugal-pump` | Motor, Back plate, Impeller, Housing, Inlet | [Centrifugal pump](https://en.wikipedia.org/wiki/Centrifugal_pump) |
+| Worm drive | `/objects/worm-drive` | Wheel shaft, Worm wheel, Worm, Bearings, Crank | [Worm drive](https://en.wikipedia.org/wiki/Worm_drive) |
+| Roller chain | `/objects/roller-chain` | Back outer plates, Back inner plates, Rollers, Front inner plates, Front outer plates, Pins | [Roller chain](https://en.wikipedia.org/wiki/Roller_chain) |
+| Universal joint | `/objects/universal-joint` | Input shaft, Cross, Bearing caps, Output shaft | [Universal joint](https://en.wikipedia.org/wiki/Universal_joint) |
+| Shock absorber | `/objects/shock-absorber` | Tube, Oil, Piston, Rod, Spring | [Shock absorber](https://en.wikipedia.org/wiki/Shock_absorber) |
+| Turbocharger | `/objects/turbocharger` | Turbine housing, Turbine wheel, Shaft, Bearing housing, Compressor wheel, Compressor housing | [Turbocharger](https://en.wikipedia.org/wiki/Turbocharger) |
+| Rack and pinion | `/objects/rack-and-pinion` | Guide, Rack, Pinion, Shaft | [Rack and pinion](https://en.wikipedia.org/wiki/Rack_and_pinion) |
+| Fuse | `/objects/fuse` | Left cap, Melting wire, Glass tube, Right cap | [Fuse (electrical)](https://en.wikipedia.org/wiki/Fuse_(electrical)) |
+| Relay | `/objects/relay` | Base, Core, Coil, Contacts, Lever, Cover | [Relay](https://en.wikipedia.org/wiki/Relay) |
+| Capacitor | `/objects/capacitor` | Leads, Seal, Positive foil, Negative foil, Can | [Electrolytic capacitor](https://en.wikipedia.org/wiki/Electrolytic_capacitor) |
+| Resistor | `/objects/resistor` | Left lead, Core, Carbon film, Coating, Stripes, Right lead | [Resistor](https://en.wikipedia.org/wiki/Resistor) |
+| Transistor | `/objects/transistor` | Legs, Chip, Bond wires, Case | [Transistor](https://en.wikipedia.org/wiki/Transistor) |
+| Potentiometer | `/objects/potentiometer` | Base, Track, Wiper, Shaft, Housing, Knob | [Potentiometer](https://en.wikipedia.org/wiki/Potentiometer) |
+| Coaxial cable | `/objects/coaxial-cable` | Inner conductor, Insulator, Shield, Jacket | [Coaxial cable](https://en.wikipedia.org/wiki/Coaxial_cable) |
+| Optical fibre | `/objects/optical-fibre` | Core, Cladding, Coating, Strength fibres, Jacket | [Optical fiber](https://en.wikipedia.org/wiki/Optical_fiber) |
+| Vacuum tube | `/objects/vacuum-tube` | Base, Cathode, Grid, Anode, Spacers, Glass envelope | [Vacuum tube](https://en.wikipedia.org/wiki/Vacuum_tube) |
+| Trumpet | `/objects/trumpet` | Mouthpiece, Lead pipe, Valve casings, Valves, Bell | [Trumpet](https://en.wikipedia.org/wiki/Trumpet) |
+| Violin | `/objects/violin` | Back, Sound post, Ribs, Top, Tailpiece, Bridge, Neck and scroll, Strings | [Violin](https://en.wikipedia.org/wiki/Violin) |
+| Harmonica | `/objects/harmonica` | Lower cover, Lower reed plate, Comb, Upper reed plate, Upper cover | [Harmonica](https://en.wikipedia.org/wiki/Harmonica) |
+| Hi-hat | `/objects/hi-hat` | Pedal, Stand, Pull rod, Bottom cymbal, Top cymbal, Clutch | [Hi-hat](https://en.wikipedia.org/wiki/Hi-hat) |
+| Metronome | `/objects/metronome` | Case, Clockwork, Scale, Pendulum, Weight, Front panel | [Metronome](https://en.wikipedia.org/wiki/Metronome) |
+| Music box | `/objects/music-box` | Box, Bedplate, Spring motor, Cylinder, Comb, Lid | [Music box](https://en.wikipedia.org/wiki/Music_box) |
+| Abacus | `/objects/abacus` | Rods, Lower beads, Upper beads, Beam, Frame | [Abacus](https://en.wikipedia.org/wiki/Abacus) |
+| Slide rule | `/objects/slide-rule` | Lower rail, Slide, Upper rail, Cursor | [Slide rule](https://en.wikipedia.org/wiki/Slide_rule) |
+| Tower of Hanoi | `/objects/tower-of-hanoi` | Base, Rods, Largest disk, Second disk, Third disk, Fourth disk, Smallest disk | [Tower of Hanoi](https://en.wikipedia.org/wiki/Tower_of_Hanoi) |
+| Sundial | `/objects/sundial` | Pedestal, Dial, Hour lines, Gnomon | [Sundial](https://en.wikipedia.org/wiki/Sundial) |
+| Doric column | `/objects/doric-column` | Steps, Shaft, Echinus, Abacus, Architrave, Frieze, Cornice | [Doric order](https://en.wikipedia.org/wiki/Doric_order) |
+| Great Pyramid of Giza | `/objects/great-pyramid` | Casing, Core, Passages, Grand Gallery, Queen's Chamber, King's Chamber | [Great Pyramid of Giza](https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza) |
+| Katana | `/objects/katana` | Pommel, Grip, Peg, Guard, Collar, Blade | [Katana](https://en.wikipedia.org/wiki/Katana) |
+| Trebuchet | `/objects/trebuchet` | Frame, Trough, Axle, Arm, Counterweight, Sling, Stone | [Trebuchet](https://en.wikipedia.org/wiki/Trebuchet) |
+| Printing press | `/objects/printing-press` | Bed, Type, Paper, Platen, Screw, Frame | [Printing press](https://en.wikipedia.org/wiki/Printing_press) |
+| Corn on the cob | `/objects/corn` | Stalk, Husk, Cob, Kernels, Silk | [Corn on the cob](https://en.wikipedia.org/wiki/Corn_on_the_cob) |
+| Pineapple | `/objects/pineapple` | Skin, Flesh, Core, Crown | [Pineapple](https://en.wikipedia.org/wiki/Pineapple) |
+| Apple | `/objects/apple` | Skin, Flesh, Core, Seeds, Stalk, Leaf | [Apple](https://en.wikipedia.org/wiki/Apple) |
+| Greenhouse | `/objects/greenhouse` | Base, Beds, Plants, Frame, Glass, Door | [Greenhouse](https://en.wikipedia.org/wiki/Greenhouse) |
+| Wheelbarrow | `/objects/wheelbarrow` | Handles, Grips, Legs, Tray, Wheel, Axle | [Wheelbarrow](https://en.wikipedia.org/wiki/Wheelbarrow) |
+| Kayak | `/objects/kayak` | Hull, Seat, Foot rests, Deck, Cockpit rim, Paddle | [Kayak](https://en.wikipedia.org/wiki/Kayak) |
+| Shipping container | `/objects/shipping-container` | Floor, Frame, Corner castings, Side walls, Roof, Cargo, Doors | [Intermodal container](https://en.wikipedia.org/wiki/Intermodal_container) |
 
 ## Typeface and libraries
 

@@ -1,12 +1,14 @@
 ---
+import Word from '../components/Word.astro';
 import '../styles/global.css';
+import { SCRIPT, STYLE } from './inline.js';
 
 interface Props {
   title: string;
   description: string;
   image?: string;
 }
-const { title, description, image = '/thumbs/brushed-dc-motor-open.webp' } = Astro.props;
+const { title, description, image = '/logo/share.jpg' } = Astro.props;
 const here = Astro.url.pathname.replace(/\.html$/, '');
 const links = [
   { href: '/', text: 'Explore', on: here === '/' || here === '/index' },
@@ -23,29 +25,63 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#e9e7e2" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/logo/icon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/logo/icon-180.png" />
     <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap.xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(image, Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <!-- Inline: when this waits for a stylesheet, Chrome often gives up on the transition. -->
+    <style is:inline set:html={STYLE} />
+    <script is:inline set:html={SCRIPT} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="mark" href="/" aria-label="Unfold, home">
-        {[...'Unfold'].map((c, i) => <span aria-hidden="true" style={`--i:${i}`}>{c}</span>)}
+        <Word />
       </a>
       <nav aria-label="Main">
         {links.map((l) => <a href={l.href} aria-current={l.on ? 'page' : undefined}>{l.text}</a>)}
       </nav>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
-    <slot name="footer" />
+    <footer>
+      <div class="foot">
+        <p>Ordinary things, taken apart. Every model is made for this site, and every sourced fact links to where it came from.</p>
+        <nav aria-label="Footer">
+          {links.map((l) => <a href={l.href}>{l.text}</a>)}
+        </nav>
+      </div>
+      <div class="big"><Word /></div>
+    </footer>
+    <script>
+      const seen = new IntersectionObserver(
+        (entries) => {
+          for (const [i, e] of entries.filter((e) => e.isIntersecting).entries()) {
+            (e.target as HTMLElement).style.setProperty('--wait', `${Math.min(i, 4) * 60}ms`);
+            e.target.toggleAttribute('data-seen', true);
+            seen.unobserve(e.target);
+          }
+        },
+        { rootMargin: '0px 0px -60px' },
+      );
+      for (const el of document.querySelectorAll('[data-reveal]')) seen.observe(el);
+
+      // Only the tile that was picked grows into the page it opens; naming all of them would slow every visit.
+      document.addEventListener('click', (e) => {
+        const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/objects/"]');
+        const tile = link?.querySelector<HTMLElement>('[data-shape]');
+        if (!link || !tile) return;
+        for (const old of document.querySelectorAll<HTMLElement>('[data-shape]')) old.style.viewTransitionName = '';
+        tile.style.viewTransitionName = `object-${link.pathname.split('/').pop()}`;
+      });
+    </script>
   </body>
 </html>
 
@@ -56,8 +92,37 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    position: relative;
-    z-index: 5;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    view-transition-name: bar;
+  }
+  /* Content dissolves under the bar instead of meeting a line. */
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: blur(16px) saturate(160%);
+    mask: linear-gradient(#000 70%, transparent);
+  }
+  /* Nothing is under the bar until the page has moved. */
+  @supports (animation-timeline: scroll()) {
+    header::before {
+      /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
+      animation-name: arrive;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll();
+      animation-range: 0 3rem;
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
   }
   main:focus {
     outline: none;
@@ -66,45 +131,125 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
-    font-size: 1.1875rem;
-    font-weight: 640;
-    letter-spacing: -0.02em;
-    text-decoration: none;
   }
-  .mark span {
-    transition: transform var(--long) var(--ease-out);
+  .mark :global(.word) {
+    width: clamp(4.5rem, 25vw, 6.5rem);
   }
-  nav {
+  header nav {
     display: flex;
-    gap: clamp(var(--s4), 3vw, var(--s6));
     /* The last word's right edge aligns with the page edge. */
-    font-size: 0.9375rem;
+    margin-right: calc(-1 * var(--pad));
+    --pad: clamp(0.5rem, 2.2vw, 1rem);
+    font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
+    font-weight: 500;
   }
   nav a {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
     text-decoration: none;
+  }
+  header nav a {
+    padding-inline: var(--pad);
     color: var(--ink-2);
-    position: relative;
+    border-radius: var(--r-pill);
+    transition: color var(--quick) ease;
   }
-  nav a[aria-current] {
+  header nav a[aria-current] {
     color: var(--ink);
+    text-decoration: underline 2px;
+    text-underline-offset: 0.4em;
   }
-  nav a[aria-current]::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0.625rem;
-    height: 1px;
-    background: currentColor;
+
+  footer {
+    margin: var(--s9) var(--gutter) var(--gutter);
+    padding: clamp(var(--s5), 3vw, var(--s7)) calc(var(--edge) - var(--gutter) + 0.5rem) 0;
+    border-radius: var(--r-panel);
+    background: var(--ink);
+    color: var(--paper);
+    overflow: clip;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s5) var(--s7);
+  }
+  .foot p {
+    max-width: 27rem;
+    font-size: var(--t-lead);
+    line-height: 1.4;
+  }
+  .foot nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s5);
+    font-weight: 500;
+  }
+  footer :focus-visible {
+    outline-color: var(--paper);
+  }
+  .big {
+    margin-top: clamp(var(--s6), 8vw, var(--s8));
+    padding-bottom: clamp(var(--s4), 3vw, var(--s7));
+    view-timeline-name: --big;
+  }
+  .big :global(.word) {
+    max-width: 90rem;
+    margin-inline: auto;
+  }
+
+  /* On small screens the object needs the height more than the menu does. */
+  @media (max-width: 1100px) and (orientation: portrait), (max-width: 599px), (max-height: 520px) {
+    header {
+      position: relative;
+    }
+    header::before {
+      content: none;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
-    /* The wordmark does what the site does. */
-    .mark:hover span {
-      transform: translateX(calc(var(--i) * 4px));
-    }
-    nav a:hover {
+    header nav a:hover {
       color: var(--ink);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* The letters hop in turn. */
+    @media (hover: hover) and (pointer: fine) {
+      .mark:hover :global(i) {
+        animation: hop 380ms var(--ease-out) calc(var(--i) * 35ms);
+      }
+    }
+    /* The page ends by putting its own name back together. */
+    @supports (animation-timeline: view()) {
+      .big :global(i) {
+        /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
+        animation-name: assemble;
+        animation-timing-function: ease-out;
+        animation-fill-mode: both;
+        animation-timeline: --big;
+        animation-range: entry 0% entry 95%;
+      }
+      .big :global(i:nth-child(odd)) {
+        --turn: -1;
+      }
+    }
+  }
+  @keyframes hop {
+    40% {
+      transform: translateY(-22%) rotate(-4deg);
+    }
+  }
+  @keyframes assemble {
+    from {
+      translate: calc((var(--i) - 2.5) * 45%) calc(70% + var(--turn, 1) * 25%);
+      rotate: calc(var(--turn, 1) * 38deg);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    header::before {
+      background: var(--paper);
+      backdrop-filter: none;
     }
   }
 </style>

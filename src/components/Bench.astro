@@ -1,0 +1,242 @@
+---
+import { find } from '../exhibits';
+
+/** What lies on the bench: left and top in percent of the room to spare, relative width, lean in degrees. */
+const LAID: [string, number, number, number, number][] = [
+  ['screwdriver', 4, 8, 1.1, -18],
+  ['taco', 29, 3, 0.95, 8],
+  ['cassette', 55, 10, 0.9, -10],
+  ['yo-yo', 79, 4, 0.85, 14],
+  ['hammer', 98, 12, 1.1, 24],
+  ['watch', 14, 48, 0.95, 12],
+  ['egg', 41, 45, 0.75, -20],
+  ['planetary-gears', 63, 49, 1.1, 6],
+  ['padlock', 89, 54, 0.9, -12],
+  ['mouse', 2, 90, 0.9, -8],
+  ['matchbox', 27, 91, 0.95, 16],
+  ['ball-bearing', 51, 94, 0.9, 0],
+  ['lipstick', 73, 92, 0.9, 22],
+  ['pencil-sharpener', 96, 95, 0.95, -14],
+];
+const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, x, y, w, r }));
+---
+
+<section aria-labelledby="bench">
+  <h2 class="loud" id="bench"><span>Rummage</span> <span>about</span></h2>
+  <p id="how">
+    Drag, throw, tidy up. Click a thing to take it apart.<span class="keys"> Arrow keys move the one in focus.</span>
+  </p>
+  <ul class="mat">
+    {
+      laid.map((o, i) => (
+        <li
+          style={`--x:${o.x / 100};--y:${o.y / 100};--col:${(i % 3) / 2};--row:${Math.floor(i / 3) / 4};--w:${o.w};--lean:${o.r}deg`}
+        >
+          <a href={`/objects/${o.slug}`} aria-label={o.title} aria-describedby="how" draggable="false">
+            <img src={`/thumbs/${o.slug}.webp`} alt="" width="960" height="720" loading="lazy" draggable="false" />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  import { frameTime } from '../engine/motion';
+  import { project, rubberband, settle } from './physics';
+
+  const mat = document.querySelector<HTMLElement>('.mat');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let top = 1;
+
+  for (const thing of mat?.querySelectorAll<HTMLAnchorElement>('a') ?? []) {
+    const cell = thing.parentElement as HTMLElement;
+    const axes = [0, 1].map(() => ({ at: 0, speed: 0, target: 0 }));
+    let frame = 0;
+    let held: { id: number; x: number; y: number; from: number[]; moved: boolean } | undefined;
+    let trail: { t: number; x: number; y: number }[] = [];
+    let dragged = false;
+
+    const draw = () => {
+      thing.style.transform = `translate(${axes[0].at}px, ${axes[1].at}px)`;
+    };
+    /** How far the thing may travel on an axis, and the size of the mat there. */
+    const reach = (axis: number) => {
+      const [start, size, room] = axis
+        ? [cell.offsetTop, cell.offsetHeight, mat?.clientHeight ?? 0]
+        : [cell.offsetLeft, cell.offsetWidth, mat?.clientWidth ?? 0];
+      return { min: -start, max: room - size - start, room };
+    };
+    const inside = (axis: number, value: number) => {
+      const { min, max } = reach(axis);
+      return Math.min(Math.max(value, min), max);
+    };
+    const run = () => {
+      cancelAnimationFrame(frame);
+      let last = performance.now();
+      let elapsed = 0;
+      const step = (now: number) => {
+        const spent = frameTime(now - last, elapsed) / 1000;
+        elapsed = now - last;
+        last = now;
+        const resting = axes.map((a) => settle(a, spent)).every(Boolean);
+        draw();
+        if (!resting) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    const release = () => {
+      // Speed over the last tenth of a second: a pause before letting go is not a throw.
+      const end = trail.at(-1);
+      const recent = trail.filter((p) => performance.now() - p.t < 100);
+      const [start] = recent;
+      const time = end && start ? end.t - start.t : 0;
+      const speeds = end && start && time > 0 ? [(end.x - start.x) / time, (end.y - start.y) / time] : [0, 0];
+      for (const [i, a] of axes.entries()) {
+        a.speed = speeds[i] * 1000;
+        a.target = inside(i, a.at + project(a.speed));
+        if (still.matches) Object.assign(a, { at: a.target, speed: 0 });
+      }
+      held = undefined;
+      thing.classList.remove('held');
+      draw();
+      run();
+    };
+
+    thing.addEventListener('pointerdown', (e) => {
+      dragged = false;
+      if (held || e.button) return;
+      // Caught where it is, even in mid-throw.
+      cancelAnimationFrame(frame);
+      held = { id: e.pointerId, x: e.clientX, y: e.clientY, from: axes.map((a) => a.at), moved: false };
+      trail = [{ t: e.timeStamp, x: e.clientX, y: e.clientY }];
+      cell.style.zIndex = String(++top);
+      thing.classList.add('held');
+    });
+    thing.addEventListener('pointermove', (e) => {
+      if (held?.id !== e.pointerId) return;
+      const by = [e.clientX - held.x, e.clientY - held.y];
+      if (!held.moved) {
+        if (Math.hypot(...by) < 6) return;
+        held.moved = true;
+        // From here on it follows the pointer without the jump of those first pixels.
+        held.x = e.clientX;
+        held.y = e.clientY;
+        thing.setPointerCapture(e.pointerId);
+        return;
+      }
+      trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+      if (trail.length > 12) trail.shift();
+      for (const [i, a] of axes.entries()) {
+        const wanted = held.from[i] + by[i];
+        const allowed = inside(i, wanted);
+        a.at = allowed + rubberband(wanted - allowed, reach(i).room);
+      }
+      draw();
+    });
+    const up = (e: PointerEvent) => {
+      if (held?.id !== e.pointerId) return;
+      dragged = held.moved;
+      release();
+    };
+    thing.addEventListener('pointerup', up);
+    thing.addEventListener('pointercancel', up);
+    thing.addEventListener('pointerleave', (e) => {
+      if (!held?.moved) up(e);
+    });
+    thing.addEventListener('click', (e) => {
+      // Letting go of a drag is not a click. Enter always is.
+      if (dragged && e.detail) e.preventDefault();
+    });
+    thing.addEventListener('keydown', (e) => {
+      const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      cancelAnimationFrame(frame);
+      for (const [i, a] of axes.entries()) {
+        a.at = a.target = inside(i, a.at + move[i] * (e.shiftKey ? 80 : 16));
+        a.speed = 0;
+      }
+      draw();
+    });
+    // The mat changed size: nothing may be left outside it.
+    addEventListener('resize', () => {
+      if (held) return;
+      for (const [i, a] of axes.entries()) a.target = inside(i, a.target);
+      run();
+    });
+  }
+</script>
+
+<style>
+  section {
+    padding: var(--s9) var(--edge) 0;
+  }
+  p {
+    margin: var(--s5) auto 0;
+    max-width: 28rem;
+    text-align: center;
+    font-size: var(--t-lead);
+    line-height: 1.4;
+  }
+  .mat {
+    position: relative;
+    height: clamp(30rem, 58vw, 50rem);
+    margin-top: var(--s7);
+    border-radius: var(--r-panel);
+    --line: var(--mat-line);
+    background:
+      linear-gradient(var(--line) 2px, transparent 2px) 0 0 / 100% 10rem,
+      linear-gradient(90deg, var(--line) 2px, transparent 2px) 0 0 / 10rem 100%,
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 2rem,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 2rem 100%,
+      var(--mat);
+    box-shadow: inset 0 0 0 0.75rem var(--mat), inset 0 0 0 calc(0.75rem + 2px) var(--mat-edge);
+  }
+  li {
+    --size: calc(clamp(7rem, 20vw, 17rem) * var(--w));
+    position: absolute;
+    left: calc((100% - var(--size)) * var(--x));
+    top: calc((100% - var(--size) * 0.75) * var(--y));
+    width: var(--size);
+  }
+  a {
+    display: block;
+    border-radius: var(--r-card);
+    /* Sideways drags are ours; the page still scrolls under a finger. */
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .held {
+    cursor: grabbing;
+  }
+  a:focus-visible {
+    outline-color: var(--on-dark);
+  }
+  img {
+    width: 100%;
+    rotate: var(--lean);
+    filter: drop-shadow(0 0.4rem 0.3rem var(--cast-mat));
+    transition: transform var(--short) var(--ease-out);
+  }
+  .held img {
+    transform: scale(1.08);
+  }
+  @media (max-width: 40rem) {
+    .mat {
+      height: 38rem;
+    }
+    li {
+      --size: calc(31vw * var(--w));
+      left: calc(4% + (92% - var(--size)) * var(--col));
+      top: calc(3% + (94% - var(--size) * 0.75) * var(--row));
+    }
+  }
+  @media (hover: none) {
+    .keys {
+      display: none;
+    }
+  }
+</style>

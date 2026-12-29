@@ -16,7 +16,8 @@ export default {
     'A skeleton of heavy timbers, pinned together with wooden pegs. The walls only keep the weather out.',
   fidelity:
     'A small, simplified box frame in the northern European manner, not a survey of a real building. Joints are shown closed, so the tenons inside them are not modelled. Door and window openings are framed but left empty, and the chimney, stairs and inner walls are left out. Sizes are plausible, not calculated, so do not build from them.',
-  modes: ['unfold', 'build'],
+  modes: ['unfold', 'cutaway', 'build'],
+  cutaway: { normal: [0, 0, 1], from: 2.9, to: -2.4, initial: 0.55 },
   view: { azimuth: 32, elevation: 16, ground: 0 },
   steps: [
     {

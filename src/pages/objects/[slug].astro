@@ -1,10 +1,11 @@
 ---
+import Collection from '../../components/Collection.astro';
 import Exhibit from '../../components/Exhibit.svelte';
-import { exhibits } from '../../exhibits';
+import { objects } from '../../exhibits';
 import Page from '../../layouts/Page.astro';
 
 export const getStaticPaths = () =>
-  exhibits.map((exhibit) => ({ params: { slug: exhibit.slug }, props: { exhibit } }));
+  objects.map((exhibit) => ({ params: { slug: exhibit.slug }, props: { exhibit } }));
 const { exhibit } = Astro.props;
 ---
 
@@ -14,4 +15,30 @@ const { exhibit } = Astro.props;
   image={`/thumbs/${exhibit.slug}-open.webp`}
 >
   <Exhibit {exhibit} client:load />
+  <section aria-labelledby="another">
+    <div>
+      <h2 id="another">Take another apart</h2>
+      <a href="/collections">All {objects.length} objects</a>
+    </div>
+    <Collection after={exhibit.slug} />
+  </section>
 </Page>
+
+<style>
+  section {
+    padding: var(--s8) var(--gutter) 0;
+  }
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s2) var(--s5);
+    margin-bottom: var(--s6);
+    padding-inline: calc(var(--edge) - var(--gutter));
+  }
+  div a {
+    padding-block: var(--s2);
+    font-weight: 500;
+  }
+</style>
