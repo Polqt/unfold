@@ -16,8 +16,12 @@ The test now fetches eight pages at a time, and passed 3 times out of 3 against 
 | Unit tests | `bun run test` | 274 of 274 |
 | Text, sources and geometry agree | `bun run validate` | 9 exhibits and 246 light models valid |
 | Production build | `bun run build` | 259 pages |
-| Browser journeys, Chromium | `bun run e2e` | 242 of 242 |
+| Browser journeys, Chromium | `bun run e2e` | 243 of 243, one of them on a second run |
 | Browser journeys, Firefox and WebKit | `bun run e2e` | 6 of 6 |
+
+The second run was for the sitemap test.
+The full run used a small test server that sent the wrong file type for `.xml`, and the test passed against `astro preview`.
+The fix for the Motion freeze below is newer than the deployed commit, so it was checked on the local build only.
 
 On GitHub Actions, [run 52563743989](https://github.com/Polqt/unfold/actions/runs/52563743989) passed every check for commit `f43dde4`.
 
@@ -38,7 +42,7 @@ The journeys cover:
 
 Firefox and WebKit run the three main journeys.
 Chromium runs all of them.
-Of the 248 tests, 136 are the layout checks: 17 pages at 8 sizes each.
+Of the 249 tests, 136 are the layout checks: 17 pages at 8 sizes each.
 The light models share one page template, so the layout checks at eight sizes take a few of them and not all 246.
 
 ## Failures found on the way
@@ -57,6 +61,28 @@ The two were compared on the same build, five loads each, taken in turn:
 On the slowed profile the longest time the page could not respond fell from about 3 s to 0.7 s.
 The slowdown applies to the page and not to the workers, so a slow phone will gain less than the second row shows.
 The exhibit now shows its picture until the model is ready, so the stage is no longer empty.
+
+### The heart froze when Motion was clicked
+
+The picture stood still for more than half a second on each click, although the page itself was idle.
+Moving parts rewrite their buffers on every frame, and three.js writes over the buffer in place.
+On Windows the browser draws through Direct3D, which waited for the graphics card to finish with the old contents first.
+Each write now gets fresh memory, so nothing waits.
+The first click also compiled a shader, which is now done before the model appears.
+
+Longest gap between two frames after a click on Motion, old build against new, on the same computer:
+
+| Exhibit | CPU | Before | After |
+| --- | --- | --- | --- |
+| Heart | full speed | 762 ms | 18 ms |
+| Heart | slowed 4 times | 575 ms | 40 ms |
+| Turbofan | full speed | 626 ms | 18 ms |
+| Turbofan | slowed 4 times | 571 ms | 32 ms |
+
+The suspension bridge and the processor cooler froze in the same way and no longer do.
+At full speed the heart is also on screen about 0.3 s sooner, 1.3 s instead of 1.6 s.
+With the CPU slowed 4 times it is about 0.15 s later, 2.2 s instead of 2.1 s, because the shaders are compiled first.
+A test checks that running an object neither compiles a shader nor writes over a buffer in place.
 
 ### Parts left the canvas while coming apart
 

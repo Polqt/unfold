@@ -8,6 +8,9 @@ declare global {
   interface HTMLCanvasElement {
     stage: Stage;
   }
+  interface Window {
+    waits: string[];
+  }
 }
 
 const EXHIBITS = readdirSync('src/exhibits', { withFileTypes: true })
@@ -218,6 +221,34 @@ test('modes switch cleanly in any order, and the model rests when it can', async
   await button(page, 'Unfold').click();
   await rest(page);
   expect(await exploded(page)).toBe(0);
+});
+
+test('running an object never makes the graphics card wait', async ({ page }) => {
+  // Building a shader on the click, or writing over a buffer that is still being drawn, holds the picture still.
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const { linkProgram, bufferSubData } = gl;
+    window.waits = [];
+    gl.linkProgram = function (...args) {
+      window.waits.push('shader');
+      return linkProgram.apply(this, args);
+    };
+    gl.bufferSubData = function (this: WebGL2RenderingContext, ...args: any[]) {
+      window.waits.push('buffer');
+      return bufferSubData.apply(this, args as any);
+    } as typeof bufferSubData;
+  });
+  for (const slug of ['human-heart', 'suspension-bridge']) {
+    await open(page, slug);
+    await page.evaluate(() => {
+      window.waits = [];
+    });
+    await button(page, 'Motion').click();
+    await expect
+      .poll(() => page.evaluate(() => (document.querySelector('canvas')!.stage as any).running.value))
+      .toBeGreaterThan(0.5);
+    expect(await page.evaluate(() => [...new Set(window.waits)]), slug).toEqual([]);
+  }
 });
 
 test('any object can be drawn flat from three sides, closed or laid out', async ({ page }) => {

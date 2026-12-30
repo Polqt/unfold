@@ -102,6 +102,9 @@ export class Stage {
   private size = { w: 1, h: 1 };
   private radius: number;
   private frameId = 0;
+  /** Settles once the shaders are built. Nothing is drawn before that. */
+  readonly ready: Promise<void>;
+  private built = false;
   private last = 0;
   private slow = 0;
   private phase = 0;
@@ -146,6 +149,12 @@ export class Stage {
     private options: StageOptions,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    // Moving parts rewrite their buffers every frame. Writing over one that is still being drawn holds
+    // the picture for over half a second on Direct3D (Windows), so each write gets fresh memory.
+    // ponytail: right only for whole buffers, which is all three.js writes unless `updateRanges` is set.
+    const gl = this.renderer.getContext();
+    gl.bufferSubData = (target: number, _: number, data: AllowSharedBufferSource) =>
+      gl.bufferData(target, data, gl.DYNAMIC_DRAW);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.localClippingEnabled = true;
@@ -222,6 +231,14 @@ export class Stage {
     this.frame();
     for (const s of this.springs) s.jump();
     this.listen();
+    this.ready = this.shaders();
+  }
+
+  /** Builds the shaders side by side, those of the hidden moving parts too, so no later click waits. */
+  private async shaders() {
+    await this.renderer.compileAsync(this.scene, this.camera);
+    this.built = true;
+    this.wake();
   }
 
   // --- Commands -------------------------------------------------------------------------------
@@ -353,7 +370,7 @@ export class Stage {
   }
 
   wake() {
-    if (this.frameId) return;
+    if (this.frameId || !this.built) return;
     this.last = performance.now();
     this.frameId = requestAnimationFrame(this.tick);
   }

@@ -370,6 +370,8 @@ onMount(() => {
           caption = text;
         },
       });
+      await stage.ready;
+      if (gone) return;
     } catch (error) {
       console.error(error);
       status = 'failed';
