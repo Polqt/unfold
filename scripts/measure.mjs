@@ -22,7 +22,7 @@ async function measure(slug, viewport, throttle) {
   });
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   const start = Date.now();
-  await page.goto(`${site}/objects/${slug}`);
+  await page.goto(`${site}/objects/${slug}?view=unfold`);
   await page.waitForSelector('.exhibit[data-status=ready]');
   const ready = Date.now() - start;
   await page.waitForFunction(() => document.querySelector('canvas').stage.idle, null, {

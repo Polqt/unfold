@@ -24,7 +24,7 @@ async function work() {
   const page = await browser.newPage({ viewport: { width: 960, height: 720 }, deviceScaleFactor: 1 });
   while (queue.length) {
     const slug = queue.shift();
-    await page.goto(`${SITE}/objects/${slug}`);
+    await page.goto(`${SITE}/objects/${slug}?view=unfold`);
     await page.waitForFunction(() => document.querySelector('canvas')?.stage, null, { timeout: 20_000 });
     await page.addStyleTag({
       content:

@@ -61,6 +61,7 @@ They live in `src/styles/global.css`.
 
 - Camera, explode, cut, build and highlight are each a critically damped spring. A new target keeps the current velocity, so there is no queue to go stale.
 - The camera springs the picture it makes, not its position. A part being framed travels in a straight line on screen.
+- An object that can move opens moving: its parts come together while it already runs. It pauses where nobody sees it. A link to a part, a view or the parts laid out opens that instead, and reduced motion opens it still.
 - Parts leave in stages, in the order they would really come off.
 - A turning object keeps the speed it was let go of and slows to a stop. A touch stops it under the finger. Past its limits the view gives a little, then returns.
 - The box unpacks once. "Pack another box" swaps its eight objects: the old ones sink in quickly, the new ones rise in turn.

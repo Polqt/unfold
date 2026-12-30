@@ -40,11 +40,19 @@ async function rest(page: Page) {
     })
     .toBe(true);
 }
+/** Opens an object at rest: without `view`, one that can move starts by itself. */
 async function open(page: Page, slug: string) {
-  await page.goto(`/objects/${slug}`);
+  await page.goto(`/objects/${slug}?view=unfold`);
   await rest(page);
 }
-const exploded = (page: Page) => page.evaluate(() => document.querySelector('canvas')!.stage.exploded);
+/** Waits for the model wherever a link led, and pauses it if it is moving. */
+async function calm(page: Page) {
+  await page.waitForFunction(() => document.querySelector('canvas')?.stage);
+  const pause = button(page, 'Pause');
+  if (await pause.isVisible()) await pause.click();
+  await rest(page);
+}
+const exploded = (page: Page) => page.evaluate(() => document.querySelector('canvas')?.stage?.exploded);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test('explore, choose a part, read about it, go back @smoke', async ({ page }) => {
@@ -53,7 +61,7 @@ test('explore, choose a part, read about it, go back @smoke', async ({ page }) =
   await rest(page);
   await page.getByRole('link', { name: 'Brushed DC motor' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Brushed DC motor');
-  await rest(page);
+  await calm(page);
   await page.locator('[aria-labelledby=parts] [data-part=commutator]').click();
   await expect(page).toHaveURL(/#commutator$/);
   const article = page.locator('#commutator');
@@ -204,7 +212,7 @@ test('a picture stands in until the model is ready', async ({ page }) => {
   const poster = page.locator('.poster');
   await expect(poster).toBeVisible();
   release();
-  await rest(page);
+  await calm(page);
   await expect(poster).toBeHidden();
 });
 
@@ -221,6 +229,31 @@ test('modes switch cleanly in any order, and the model rests when it can', async
   await button(page, 'Unfold').click();
   await rest(page);
   expect(await exploded(page)).toBe(0);
+});
+
+test('an object that moves starts by itself, unless the link says otherwise @smoke', async ({ page }) => {
+  const idle = () => page.evaluate(() => document.querySelector('canvas')!.stage.idle);
+  await page.goto('/objects/human-heart');
+  await expect(button(page, 'Pause')).toBeVisible();
+  await expect(button(page, 'Motion')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => exploded(page)).toBe(0);
+  expect(await idle()).toBe(false);
+  // Nobody sees it at the foot of the page, so it does not run there.
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await rest(page);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(idle).toBe(false);
+  // The address stays the short one until something else is on the stage.
+  await expect(page).toHaveURL(/\/objects\/human-heart$/);
+  await button(page, 'Unfold').click();
+  await expect(page).toHaveURL(/human-heart\?view=unfold$/);
+  for (const link of ['?view=unfold', '?apart=1', '#aorta']) {
+    await page.goto('/about');
+    await page.goto(`/objects/human-heart${link}`);
+    await rest(page);
+    await expect(button(page, 'Unfold'), link).toHaveAttribute('aria-pressed', 'true');
+    expect(page.url(), link).toContain(`human-heart${link}`);
+  }
 });
 
 test('running an object never makes the graphics card wait', async ({ page }) => {
@@ -293,14 +326,15 @@ test('a link opens the same view: mode, position, side and part @smoke', async (
   expect(await exploded(page)).toBe(1);
   await button(page, 'Put together').click();
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/\/objects\/brushed-dc-motor$/);
+  await expect(page).toHaveURL(/\/objects\/brushed-dc-motor\?view=unfold$/);
 });
 
 test('a link with nonsense in it still opens the object', async ({ page }) => {
   await page.goto('/objects/brushed-dc-motor?view=toString&apart=lots&at=-9&side=up&ref=chat#nothing');
-  await rest(page);
-  await expect(button(page, 'Unfold')).toHaveAttribute('aria-pressed', 'true');
-  expect(await exploded(page)).toBe(0);
+  // As without the nonsense: it runs.
+  await expect(button(page, 'Motion')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => exploded(page)).toBe(0);
+  await button(page, 'Unfold').click();
   // What is not ours stays in the address.
   await button(page, 'Take apart').click();
   await expect(page).toHaveURL(/ref=chat&apart=1/);
@@ -334,7 +368,7 @@ test('the content policy allows the site and nothing else', async ({ page }) => 
     '/objects/taco',
   ]) {
     await page.goto(path);
-    if (path.startsWith('/objects')) await rest(page);
+    if (path.startsWith('/objects')) await calm(page);
   }
   expect(refused).toEqual([]);
   // A script that somebody managed to put in the page does not run.
@@ -443,7 +477,7 @@ test('things on the bench can be dragged, thrown and nudged, and still open', as
   const href = (await thing.getAttribute('href'))!;
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${href}$`));
-  await rest(page);
+  await calm(page);
 });
 
 test('another box holds other things', async ({ page }) => {
@@ -482,7 +516,13 @@ test('works from the keyboard alone', async ({ page }) => {
 
 test('reduced motion: nothing flies, everything still works', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page, 'brushed-dc-motor');
+  // One that would start by itself does not.
+  await page.goto('/objects/human-heart');
+  await rest(page);
+  await expect(button(page, 'Unfold')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/human-heart$/);
+  await page.goto('/objects/brushed-dc-motor');
+  await rest(page);
   await button(page, 'Take apart').click();
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await exploded(page)).toBe(1);
@@ -628,7 +668,7 @@ for (const path of new Set([...PAGES, ...TINTED, '/objects/brushed-dc-motor#comm
   test(`no accessibility violations: ${path}`, async ({ page }) => {
     await page.goto(path);
     if (path === '/') await page.locator('.exhibit').scrollIntoViewIfNeeded();
-    if (path === '/' || path.startsWith('/objects')) await rest(page);
+    if (path === '/' || path.startsWith('/objects')) await calm(page);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

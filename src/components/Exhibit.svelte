@@ -72,15 +72,19 @@ let layer: HTMLElement;
 let inspector = $state<HTMLElement>();
 
 let status = $state<'loading' | 'ready' | 'failed'>('loading');
+/** What an address that names no mode opens. In the HTML already, so the controls do not change as the model arrives. */
 // svelte-ignore state_referenced_locally
-let mode = $state<Mode>(exhibit.modes[0]);
+let opening = $state<Mode>(!hero && exhibit.modes.includes('motion') ? 'motion' : 'unfold');
+// svelte-ignore state_referenced_locally
+let mode = $state<Mode>(opening);
 let explode = $state(0);
 let depth = $state(cut?.initial ?? 0);
 let step = $state(0);
 let flat = $state(0);
 let face = $state<Face>('front');
 let speed = $state(1);
-let playing = $state(false);
+// svelte-ignore state_referenced_locally
+let playing = $state(opening === 'motion');
 let caption = $state('');
 let selected = $state<string | null>(null);
 let isolated = $state(false);
@@ -226,7 +230,8 @@ function readView() {
   const view = modes.find((m) => m === query.get('view'));
   const side = faces.find((f) => f === query.get('side'));
   const at = Number.parseFloat(query.get('at') ?? '');
-  if (view) setMode(view);
+  // A link to a part, or to the parts laid out, is to look at those.
+  setMode(view ?? (explode || byId.has(location.hash.slice(1)) ? 'unfold' : opening));
   if (side && view === 'flat') setFlat(flat, side);
   if (!view || view === 'unfold' || Number.isNaN(at)) return;
   const value = clamp(at, scrubber.min, scrubber.max);
@@ -235,7 +240,10 @@ function readView() {
 
 const view = $derived.by(() => {
   const query: Record<string, string | number> = {};
-  if (mode !== 'unfold') Object.assign(query, { view: mode, at: Number(scrubber.value.toFixed(3)) });
+  // Left out when the address opens in this mode anyway: see readView.
+  if (mode !== (selected || explode ? 'unfold' : opening) || (mode === 'motion' && speed !== 1))
+    query.view = mode;
+  if (query.view && mode !== 'unfold') query.at = Number(scrubber.value.toFixed(3));
   if (mode === 'flat' && face !== 'front') query.side = face;
   if (explode) query.apart = Number(explode.toFixed(3));
   return query;
@@ -350,6 +358,11 @@ function annotate() {
 
 onMount(() => {
   let gone = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) {
+    opening = mode = 'unfold';
+    playing = false;
+  }
   const abort = new AbortController();
   const { signal } = abort;
   (async () => {
@@ -358,7 +371,7 @@ onMount(() => {
       const [{ Stage }, model] = await Promise.all([import('../engine/stage'), build()]);
       if (gone) return;
       stage = new Stage(canvas, exhibit, model, {
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        reducedMotion: still,
         onHover: (id) => {
           if (id === hovered) return;
           hovered = id;
@@ -370,7 +383,8 @@ onMount(() => {
           caption = text;
         },
       });
-      await stage.ready;
+      // Shaders are ready within milliseconds, but a slow driver must not hold the object back.
+      await Promise.race([stage.ready, new Promise((r) => setTimeout(r, 1000))]);
       if (gone) return;
     } catch (error) {
       console.error(error);
@@ -409,8 +423,17 @@ onMount(() => {
     const apart = Number.parseFloat(new URLSearchParams(location.search).get('apart') ?? '') || 0;
     explode = hero ? 0.62 : clamp(apart);
     stage.intro(explode);
+    // Whatever the controls showed so far, the stage starts here.
+    mode = 'unfold';
+    playing = false;
     if (!hero) readView();
     readHash();
+    // It runs without being asked, so not where nobody sees it.
+    const seen = new IntersectionObserver((e) =>
+      stage?.setPlaying(playing && e[e.length - 1].isIntersecting),
+    );
+    seen.observe(canvas);
+    signal.addEventListener('abort', () => seen.disconnect());
     // Read by the end-to-end tests and the performance script.
     Object.assign(canvas, { stage });
   })();

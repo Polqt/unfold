@@ -248,7 +248,7 @@ export class Stage {
     this.explode.jump(this.options.reducedMotion ? to : 1);
     this.frame(1);
     for (const s of [this.scale, ...this.aim, ...this.shift]) s.jump();
-    this.explode.settle = 2.4;
+    this.explode.settle = 1.2;
     this.setExplode(to, false);
   }
 

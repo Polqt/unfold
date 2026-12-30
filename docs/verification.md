@@ -16,14 +16,12 @@ The test now fetches eight pages at a time, and passed 3 times out of 3 against 
 | Unit tests | `bun run test` | 274 of 274 |
 | Text, sources and geometry agree | `bun run validate` | 9 exhibits and 246 light models valid |
 | Production build | `bun run build` | 259 pages |
-| Browser journeys, Chromium | `bun run e2e` | 243 of 243, one of them on a second run |
-| Browser journeys, Firefox and WebKit | `bun run e2e` | 6 of 6 |
+| Browser journeys, Chromium | `bun run e2e` | 244 of 244 |
+| Browser journeys, Firefox and WebKit | `bun run e2e` | 8 of 8 |
 
-The second run was for the sitemap test.
-The full run used a small test server that sent the wrong file type for `.xml`, and the test passed against `astro preview`.
-The fix for the Motion freeze below is newer than the deployed commit, so it was checked on the local build only.
+The start by itself, described below, is newer than the deployed commit, so it was checked on the local build only.
 
-On GitHub Actions, [run 52563743989](https://github.com/Polqt/unfold/actions/runs/52563743989) passed every check for commit `f43dde4`.
+On GitHub Actions, [run 52664700047](https://github.com/Polqt/unfold/actions/runs/52664700047) passed every check for commit `547bd8e`, the one that is live.
 
 The journeys cover:
 
@@ -33,6 +31,7 @@ The journeys cover:
 - the parts of one long object, the katana, staying inside the canvas while the camera moves
 - mode changes in any order, and isolating a part
 - the construction sequence
+- objects that move starting by themselves, and stopping where nobody sees them
 - links that open an exact view, including links with nonsense in them
 - the sitemap, the content security policy and every internal link
 - keyboard-only use and reduced motion
@@ -40,9 +39,9 @@ The journeys cover:
 - the layout of 17 pages at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
 - automated accessibility rules (axe) on 28 page states
 
-Firefox and WebKit run the three main journeys.
+Firefox and WebKit run the four main journeys.
 Chromium runs all of them.
-Of the 249 tests, 136 are the layout checks: 17 pages at 8 sizes each.
+Of the 252 tests, 136 are the layout checks: 17 pages at 8 sizes each.
 The light models share one page template, so the layout checks at eight sizes take a few of them and not all 246.
 
 ## Failures found on the way
@@ -83,6 +82,20 @@ The suspension bridge and the processor cooler froze in the same way and no long
 At full speed the heart is also on screen about 0.3 s sooner, 1.3 s instead of 1.6 s.
 With the CPU slowed 4 times it is about 0.15 s later, 2.2 s instead of 2.1 s, because the shaders are compiled first.
 A test checks that running an object neither compiles a shader nor writes over a buffer in place.
+
+### The heart waited for a click
+
+An object with Motion opened still, after its parts took more than two seconds to come together.
+Now it runs from the first frame, and the parts of every object come together in half the time.
+Median of seven loads each at 1440 by 900, old build against new, taken in turn on the same computer:
+
+| Heart | Before | After |
+| --- | --- | --- |
+| On screen | 754 ms | 690 ms |
+| In one piece | 2921 ms | 1507 ms |
+| Beating | after a click | from the first frame |
+
+The longest gap between two frames while it opens is 33 ms in both.
 
 ### Parts left the canvas while coming apart
 

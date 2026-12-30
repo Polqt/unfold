@@ -75,6 +75,7 @@ Styles in attributes are allowed, because the tints, tiles and labels set them.
 
 **Draw on demand.**
 The loop stops when every spring is at rest.
+The eight objects that open in Motion keep it running until they are paused or scrolled out of view.
 Shadows are redrawn only when the object changes shape, not when the camera moves.
 
 **One mesh per group of pieces that move together.**
