@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { objects } from '../exhibits';
 
-const paths = ['/', '/collections', '/about', ...objects.map((o) => `/objects/${o.slug}`)];
+const paths = ['/', '/collections', '/daily', '/about', ...objects.map((o) => `/objects/${o.slug}`)];
 
 export const GET: APIRoute = ({ site }) =>
   new Response(

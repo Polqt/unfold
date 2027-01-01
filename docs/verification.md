@@ -1,7 +1,7 @@
 # Verification
 
-Checked on 2026-12-30 on one Windows desktop, on a local production build.
-The motion on the home page, the puzzle and the sixteen light models that move are newer than the deployed commit, `a749e11`, so they were checked on the local build only.
+Checked on 2027-01-01 on one Windows desktop, on a local production build.
+The Daily Puzzle is newer than the deployed commit, `1cafb8c`, so it was checked on the local build only.
 
 An earlier commit, `f43dde4`, was also checked on https://unfold-world.pages.dev.
 Against production the browser journeys passed 247 of 248.
@@ -15,13 +15,13 @@ The test now fetches eight pages at a time, and passed 3 times out of 3 against 
 | --- | --- | --- |
 | Lint | `bun run lint` | Pass |
 | Types | `bun run check` | Pass, 0 errors |
-| Unit tests | `bun run test` | 277 of 277 |
+| Unit tests | `bun run test` | 289 of 289 |
 | Text, sources and geometry agree | `bun run validate` | 9 exhibits and 246 light models valid |
-| Production build | `bun run build` | 259 pages |
-| Browser journeys, Chromium | `bun run e2e` | 248 of 248 |
-| Browser journeys, Firefox and WebKit | `bun run e2e` | 10 of 10 |
+| Production build | `bun run build` | 260 pages |
+| Browser journeys, Chromium | `bun run e2e` | 265 of 265 |
+| Browser journeys, Firefox and WebKit | `bun run e2e` | 12 of 12 |
 
-On GitHub Actions, [run 52672317328](https://github.com/Polqt/unfold/actions/runs/52672317328) passed every check for commit `a749e11`, the one that is live.
+On GitHub Actions, [run 53157849309](https://github.com/Polqt/unfold/actions/runs/53157849309) passed every check for commit `1cafb8c`, the one that is live.
 
 The journeys cover:
 
@@ -33,19 +33,22 @@ The journeys cover:
 - the construction sequence
 - objects that move starting by themselves, and stopping where nobody sees them, for an in-depth exhibit and for a light model
 - putting an object back together by hand and with help
+- the Daily Puzzle: solving it by hand and with help, the streak, sharing the result, and a puzzle that does not load
 - the box on the home page: packing another one, and poking it
 - links that open an exact view, including links with nonsense in them
 - the sitemap, the content security policy and every internal link
 - keyboard-only use and reduced motion
 - no JavaScript, no WebGL, and a graphics context that is lost and returned
-- the layout of 17 pages at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
-- automated accessibility rules (axe) on 28 page states
+- the layout of 18 pages at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
+- automated accessibility rules (axe) on 29 page states
 
-Firefox and WebKit run the five main journeys.
+Firefox and WebKit run the six main journeys.
 Chromium runs all of them.
-In the full run 247 of the 248 Chromium journeys passed.
-The other one, a light model that moves, looked for a button in the wrong mode; the test was corrected and then passed 10 times out of 10.
-Of the 258 tests, 136 are the layout checks: 17 pages at 8 sizes each.
+In an earlier full run that day three tests failed.
+Two were the tests themselves: one did not expect `/daily` in the sitemap, the other measured contrast while the card was still changing color.
+The third, a Firefox journey, ran out of time while six browsers shared the computer; it then passed 5 times out of 5.
+The numbers above are from the full run after that, with four browsers at a time.
+Of the 277 tests, 144 are the layout checks: 18 pages at 8 sizes each.
 The light models share one page template, so the layout checks at eight sizes take a few of them and not all 246.
 
 ## Failures found on the way

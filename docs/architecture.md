@@ -30,6 +30,9 @@ src/things/*.ts                246 light models in 13 files; expand.ts turns eac
 | `src/engine/sculpt.ts` | Organic solids from blended distance fields |
 | `src/components/Exhibit.svelte` | Controls, selection, keyboard, inspector |
 | `src/components/Box.astro`, `Bench.astro` | The home page's packed box and the things to throw about |
+| `src/daily/` | The Daily Puzzle's rules: the day, the order of the objects, the result and the streak |
+| `src/components/Daily.svelte` | The Daily Puzzle's page. It plays in `Exhibit.svelte` |
+| `src/pages/puzzles/[slug].json.ts` | One object's data for the Daily Puzzle, so that page need not carry all of them |
 | `src/pages/sitemap.xml.ts` | Lists every page, from the same data as the pages |
 | `src/layouts/inline.js` | The script and style that must apply before the first paint. The build hashes the script for the content security policy |
 | `src/layouts/preloads.js` | Tells an object's page which scripts it will need, so they download side by side |

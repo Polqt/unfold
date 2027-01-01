@@ -89,3 +89,5 @@ Its cutaway, a slice through the middle, and its 2D drawings are worked out for 
    bun run inventory
    bun run validate
    ```
+
+If it has 6 to 10 loose pieces, it can also be a Daily Puzzle: add its slug to the end of `src/daily/order.ts`.

@@ -92,6 +92,10 @@
 [data-object="dovetail-drawer"] {
   --tint: #9fdbe0;
 }
+/* Cobalt is the one tint too dark for ink. */
+[style*="#3d62ee"] {
+  --on-tint: #ffffff;
+}
 
 *,
 *::before,

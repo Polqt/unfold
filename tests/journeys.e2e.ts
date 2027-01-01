@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, type Page, test } from '@playwright/test';
+import { order } from '../src/daily/order';
 import type { Stage } from '../src/engine/stage';
 import { things } from '../src/things';
 
@@ -20,6 +21,7 @@ const LIGHT = things.map((t) => t.slug);
 const PAGES = [
   '/',
   '/collections',
+  '/daily',
   '/about',
   '/404',
   ...[...EXHIBITS, 'saturn-v', 'bicycle-wheel', 'trumpet', 'metronome'].map((s) => `/objects/${s}`),
@@ -440,7 +442,13 @@ test('the sitemap lists every page once, under the address the page gives itself
   const reply = await request.get('/sitemap.xml');
   expect(reply.headers()['content-type']).toContain('xml');
   const listed = [...(await reply.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  const paths = ['/', '/collections', '/about', ...[...EXHIBITS, ...LIGHT].map((s) => `/objects/${s}`)];
+  const paths = [
+    '/',
+    '/collections',
+    '/daily',
+    '/about',
+    ...[...EXHIBITS, ...LIGHT].map((s) => `/objects/${s}`),
+  ];
   expect(listed.map((url) => new URL(url).pathname).sort()).toEqual(paths.sort());
   for (const path of ['/', '/collections', '/objects/taco']) {
     await page.goto(path);
@@ -455,6 +463,7 @@ test('the content policy allows the site and nothing else', async ({ page }) => 
   for (const path of [
     '/',
     '/collections?q=commutator',
+    '/daily',
     '/about',
     '/404',
     '/objects/human-heart',
@@ -823,6 +832,13 @@ for (const path of new Set([...PAGES, ...TINTED, '/objects/brushed-dc-motor#comm
     await page.goto(path);
     if (path === '/') await page.locator('.exhibit').scrollIntoViewIfNeeded();
     if (path === '/' || path.startsWith('/objects')) await calm(page);
+    if (path === '/daily') {
+      // The card takes the color of the object once that is known.
+      await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
+      const moving = () =>
+        page.locator('.card').evaluate((card) => card.getAnimations({ subtree: true }).length);
+      await expect.poll(moving).toBe(0);
+    }
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -906,4 +922,80 @@ test('scroll-driven styles survive the build', async ({ page }) => {
   await expect.poll(veil).toBe('0');
   await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
   await expect.poll(veil).toBe('1');
+});
+
+test.describe('the daily puzzle', () => {
+  const day = (page: Page, date: string) => page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+  /** Every piece by the button, which is the way that counts as help. */
+  const solve = async (page: Page) => {
+    await expect(page.locator('.tally')).toContainText('0 of');
+    await rest(page);
+    const pieces = await page.evaluate(() => document.querySelector('canvas')!.stage.pieces.length);
+    for (let i = 0; i < pieces; i++) await button(page, 'Place one').click();
+  };
+
+  test('is played, counted once and shared without its name', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await day(page, '2027-01-05');
+    await page.goto('/daily');
+    await expect(page.locator('.note').first()).toContainText('No. 5');
+    const { title } = await (await page.request.get(`/puzzles/${order[4]}.json`)).json();
+    await button(page, 'Start').click();
+    await expect(page.locator('.tally')).toContainText('0 of');
+    // Finding out what it is is the point.
+    await expect(page.locator('body')).not.toContainText(title);
+
+    await solve(page);
+    const result = page.locator('.result');
+    await expect(result).toContainText('With help');
+    await expect(result).toContainText('Streak: 1 day.');
+    await expect(result.getByRole('link')).toHaveText(title);
+
+    await button(page, 'Share result').click();
+    await expect(result.getByRole('status')).toHaveText('Result copied');
+    const sent = await page.evaluate(() => navigator.clipboard.readText());
+    expect(sent.replaceAll('\r', '')).toBe(
+      `Unfold puzzle No. 5\nBack together, with help\nStreak: 1 day\n${new URL('/daily', page.url())}`,
+    );
+
+    await day(page, '2027-01-06');
+    await page.reload();
+    await expect(page.locator('.note').first()).toContainText('No. 6');
+    await expect(page.locator('.note').first()).toContainText('Streak: 1 day');
+    await button(page, 'Start').click();
+    await solve(page);
+    await expect(result).toContainText('Streak: 2 days.');
+    await page.reload();
+    await expect(result).toContainText('Streak: 2 days.');
+    await button(page, 'Play again').click();
+    await solve(page);
+    await expect(result).toContainText('Streak: 2 days.');
+  });
+
+  test('shows the time when it was done without help @smoke', async ({ page }) => {
+    await day(page, '2027-01-05');
+    await page.addInitScript(() =>
+      localStorage.setItem('unfold:daily', JSON.stringify({ day: 5, seconds: 83, streak: 4 })),
+    );
+    await page.goto('/daily');
+    await expect(page.locator('.result')).toContainText('1:23');
+    await expect(page.locator('.result')).toContainText('Streak: 4 days.');
+  });
+
+  test('can be fetched again after the connection failed', async ({ page }) => {
+    await page.route('**/puzzles/*.json', (route) => route.abort());
+    await page.goto('/daily');
+    await expect(page.getByRole('alert')).toContainText('did not load');
+    await page.unroute('**/puzzles/*.json');
+    await button(page, 'Try again').click();
+    await expect(button(page, 'Start')).toBeEnabled();
+  });
+
+  test('is on the home page, with its number', async ({ page }) => {
+    await day(page, '2027-01-05');
+    await page.goto('/');
+    await expect(page.locator('.calendar b').first()).toHaveText('5');
+    await page.getByRole('link', { name: "Play today's puzzle" }).click();
+    await expect(page).toHaveURL(/\/daily$/);
+  });
 });

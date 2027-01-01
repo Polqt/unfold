@@ -80,6 +80,15 @@ const [one, two, three] = [
   <section class="try" aria-label="Try one">
     <Exhibit exhibit={featured} hero client:visible={{ rootMargin: '600px' }} />
   </section>
+  <section class="daily" aria-labelledby="daily">
+    <h2 class="loud" id="daily"><span>One a day</span> <span>in pieces</span></h2>
+    <div class="calendar" aria-hidden="true">
+      <p class="leaf"><small>Puzzle</small><b></b></p>
+      <p class="leaf old"><small>Puzzle</small><b></b></p>
+    </div>
+    <p class="rule">Everybody gets the same object. Put it back together to find out what it is.</p>
+    <a class="pill" href="/daily">Play today's puzzle</a>
+  </section>
   <Bench />
   <section class="sum" aria-labelledby="sum">
     <h2 class="loud" id="sum"><span>It all</span> <span>adds up</span></h2>
@@ -127,6 +136,31 @@ const [one, two, three] = [
 </Page>
 
 <script>
+  import { dayNumber, puzzleFor } from '../daily/daily';
+
+  // Only the visitor's own clock knows which day it is. Yesterday's leaf comes off when the calendar is seen.
+  const calendar = document.querySelector('.calendar');
+  if (calendar) {
+    const day = dayNumber(new Date());
+    const [now, old] = calendar.querySelectorAll('b');
+    now.textContent = `${day}`;
+    old.textContent = day > 1 ? `${day - 1}` : '';
+    const shadow = new Image(480, 360);
+    shadow.loading = 'lazy';
+    shadow.alt = '';
+    shadow.src = `/thumbs/small/${puzzleFor(day)}-open.webp`;
+    now.after(shadow);
+    const due = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        due.disconnect();
+        calendar.classList.add('torn');
+      },
+      { threshold: 0.7 },
+    );
+    due.observe(calendar);
+  }
+
   const any = document.querySelector<HTMLAnchorElement>('#any');
   const slugs = any?.dataset.slugs?.split(' ') ?? [];
   if (any) any.href = `/objects/${slugs[Math.floor(Math.random() * slugs.length)]}`;
@@ -226,6 +260,71 @@ const [one, two, three] = [
   }
   .try {
     padding-inline: 0;
+  }
+
+  .daily {
+    text-align: center;
+  }
+  .calendar {
+    position: relative;
+    width: min(100%, 22rem);
+    aspect-ratio: 4 / 5;
+    margin: var(--s7) auto var(--s6);
+    border-top: 1.5rem solid var(--loud);
+    border-radius: var(--r-card);
+    background: var(--sheet);
+    box-shadow: var(--float);
+  }
+  .leaf {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    justify-items: center;
+    padding: var(--s5) var(--s4) var(--s4);
+    border-radius: 0 0 var(--r-card) var(--r-card);
+    background: var(--sheet);
+  }
+  .leaf small {
+    font-size: var(--t-body);
+    font-weight: 700;
+  }
+  .leaf b {
+    font-size: 6rem;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .leaf :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: brightness(0);
+    opacity: 0.85;
+  }
+  /* It hangs on by its left corner for a moment, then drops. */
+  .old {
+    transform-origin: 0 0;
+    transition:
+      transform var(--reveal) cubic-bezier(0.5, 0, 0.75, 0),
+      opacity 200ms linear 600ms;
+  }
+  .torn .old {
+    transform: translate(-12%, 70%) rotate(24deg);
+    opacity: 0;
+  }
+  .rule {
+    max-width: 30rem;
+    margin-inline: auto;
+    font-size: var(--t-lead);
+  }
+  .daily .pill {
+    margin-top: var(--s5);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .torn .old {
+      transform: none;
+    }
   }
 
   .slot {

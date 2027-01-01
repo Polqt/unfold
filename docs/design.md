@@ -73,6 +73,8 @@ They live in `src/styles/global.css`.
 - The exhibit on the home page waits in one piece and comes apart when half of it can be seen.
 - The tape moves with the scroll, and so does the receipt. Its total counts up once, when the receipt is out.
 - In the puzzle a piece stays under the pointer and keeps the speed it is thrown at. Its outline lights up when letting go would place it, and it then springs home. "Place one" does the same for anyone who cannot drag.
+- The Daily Puzzle on the home page is a tear-off calendar. Yesterday's leaf drops off once, when it is first seen.
+- The Daily Puzzle shows a silhouette until it is solved, then the object turns round once and the result rises in.
 - A tile opens its object on hover. Without a pointer, it opens as it scrolls through the middle of the screen.
 - Following a tile morphs it into the object's stage, with a cross-document view transition. Browsers without it just load the page. The opt-in is inline in the head, because Chrome often dropped the transition when it had to wait for a stylesheet.
 - The title in the box is broken like the objects: its letters come apart under the pointer and close again. They move as springs, because they follow a hand.

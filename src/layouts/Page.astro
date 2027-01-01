@@ -13,6 +13,7 @@ const here = Astro.url.pathname.replace(/\.html$/, '');
 const links = [
   { href: '/', text: 'Explore', on: here === '/' || here === '/index' },
   { href: '/collections', text: 'Collections', on: here === '/collections' || here.startsWith('/objects') },
+  { href: '/daily', text: 'Daily', on: here === '/daily' },
   { href: '/about', text: 'About', on: here === '/about' },
 ];
 const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
@@ -161,6 +162,12 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     color: var(--ink);
     text-decoration: underline 2px;
     text-underline-offset: 0.4em;
+  }
+  /* Four words do not fit here, and the name leads to the same page as the first. */
+  @media (max-width: 23rem) {
+    header nav a:first-child {
+      display: none;
+    }
   }
 
   footer {

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, tick } from 'svelte';
+import { onMount, type Snippet, tick } from 'svelte';
 import { inColumn, inRows } from '../engine/annotations';
 import type { ExhibitModel } from '../engine/geometry';
 import { clamp } from '../engine/motion';
@@ -7,13 +7,16 @@ import type { Face, Stage } from '../engine/stage';
 import { cite } from '../exhibits/cite';
 import type { Mode, Shown, ShownPart } from '../exhibits/schema';
 import type { Thing } from '../things/kit';
+import { send } from './share';
 
 interface Props {
   exhibit: Shown;
   /** The front page shows the object alone, with a short caption for the chosen part. */
   hero?: boolean;
+  /** The object is a Daily Puzzle: only to be put together, and not named. No seconds means with help. */
+  daily?: { day: number; onDone: (seconds: number | undefined) => void; result: Snippet };
 }
-const { exhibit, hero = false }: Props = $props();
+const { exhibit, hero = false, daily }: Props = $props();
 
 // Each exhibit's geometry is its own chunk, fetched with the engine. Its page names both up front.
 const geometries = import.meta.glob<{ default: () => ExhibitModel | Promise<ExhibitModel> }>(
@@ -52,6 +55,8 @@ const SECTIONS = [
 ] as const;
 
 // The exhibit never changes while the component is mounted.
+// svelte-ignore state_referenced_locally
+const name = daily ? "Today's object" : exhibit.title;
 // svelte-ignore state_referenced_locally
 const byId = new Map(exhibit.components.map((c) => [c.id, c]));
 // svelte-ignore state_referenced_locally
@@ -249,6 +254,7 @@ function toggleIsolate() {
 }
 
 function readHash() {
+  if (daily) return;
   const id = location.hash.slice(1);
   if (byId.has(id)) select(id, 'url');
 }
@@ -301,18 +307,10 @@ let forget: ReturnType<typeof setTimeout>;
 
 async function share() {
   const url = location.href;
-  // Phones have a sheet with everybody in it. On a computer the link itself is more use.
-  if (matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
-    // It rejects when the sheet is closed again, which is no error.
-    await navigator.share({ title: `${exhibit.title}: Unfold`, url }).catch(() => {});
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    shared = 'Link copied';
-  } catch {
-    shared = 'Your browser did not allow copying the link. Copy it from the address bar.';
-  }
+  shared = await send({ title: `${exhibit.title}: Unfold`, url }, url, {
+    done: 'Link copied',
+    failed: 'Your browser did not allow copying the link. Copy it from the address bar.',
+  });
   clearTimeout(forget);
   forget = setTimeout(
     () => {
@@ -444,7 +442,12 @@ onMount(() => {
         },
         onPlace: (count) => {
           placed = count;
-          if (count === pieces && began) took = Math.round((performance.now() - began) / 1000);
+          if (count < pieces) return;
+          if (began) took = Math.round((performance.now() - began) / 1000);
+          if (!daily) return;
+          daily.onDone(took);
+          // Shown off from all sides.
+          if (!still) stage?.orbit(Math.PI * 2, 0);
         },
       });
       // Shaders are ready within milliseconds, but a slow driver must not hold the object back.
@@ -486,10 +489,10 @@ onMount(() => {
     measure();
     const apart = Number.parseFloat(new URLSearchParams(location.search).get('apart') ?? '') || 0;
     // On the home page it waits in one piece until it is in view, then comes apart.
-    explode = hero ? (still ? 0.62 : 0) : clamp(apart);
+    explode = daily ? 0 : hero ? (still ? 0.62 : 0) : clamp(apart);
     // Take over from the stills as far together as they have come.
     stage.intro(explode, 0.3 + 0.7 * Number(getComputedStyle(poster).opacity));
-    if (hero && !still) {
+    if (hero && !daily && !still) {
       const met = new IntersectionObserver(
         ([entry]) => {
           if (!entry.isIntersecting) return;
@@ -506,7 +509,8 @@ onMount(() => {
     // Whatever the controls showed so far, the stage starts here.
     mode = 'unfold';
     playing = false;
-    if (!hero) readView();
+    if (daily) setMode('puzzle');
+    else if (!hero) readView();
     readHash();
     // It runs without being asked, so not where nobody sees it.
     const seen = new IntersectionObserver((e) =>
@@ -562,14 +566,14 @@ onMount(() => {
   </ul>
 {/snippet}
 
-<div class={['exhibit', { hero, wide: !reading, chosen: part }]} data-status={status} data-mode={mode} data-object={exhibit.slug} style:--tint={exhibit.tint} style:--flat={flat}>
-  <section class="stage" style:view-transition-name={hero ? undefined : `object-${exhibit.slug}`} aria-label="{exhibit.title}, interactive model">
+<div class={['exhibit', { hero, daily, wide: !reading, chosen: part }]} data-status={status} data-mode={mode} data-object={exhibit.slug} style:--tint={exhibit.tint} style:--flat={flat}>
+  <section class="stage" style:view-transition-name={hero ? undefined : `object-${exhibit.slug}`} aria-label="{name}, interactive model">
     <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
     <canvas
       bind:this={canvas}
       tabindex="0"
       role="application"
-      aria-label="{exhibit.title} in three dimensions. Arrow keys turn it, plus and minus zoom, zero resets the view."
+      aria-label="{name} in three dimensions. Arrow keys turn it, plus and minus zoom, zero resets the view."
       onkeydown={onCanvasKey}
     ></canvas>
 
@@ -577,7 +581,7 @@ onMount(() => {
       <img
         bind:this={poster}
         src="/thumbs/{exhibit.slug}-open.webp"
-        alt="The parts of a {exhibit.title.toLowerCase()}, drawn apart"
+        alt={daily ? '' : `The parts of a ${exhibit.title.toLowerCase()}, drawn apart`}
         width="960"
         height="720"
       />
@@ -603,7 +607,10 @@ onMount(() => {
     </div>
 
     <div class="plate" bind:this={plate}>
-      {#if hero}
+      {#if daily}
+        <h1>Puzzle No. {daily.day}</h1>
+        <p class="note">{placed === pieces ? 'Back together' : 'Put it back together'}</p>
+      {:else if hero}
         <!-- The headline comes apart with the object. -->
         <h2 style:--open={explode}>
           <span class="visually-hidden">Pull it apart</span>
@@ -620,12 +627,13 @@ onMount(() => {
     {#if status === 'failed'}
       <p class="failed note">
         {#if lost}
-          The browser stopped drawing the interactive model. Every part is still described
-          {hero ? 'on the exhibit page' : 'in the text'}. To bring the model back, reload the page.
+          The browser stopped drawing the interactive model.
+          {#if !daily}Every part is still described {hero ? 'on the exhibit page' : 'in the text'}.{/if}
+          To bring the model back, reload the page.
         {:else}
-          The interactive model needs WebGL, which this browser has turned off or does not support. Every part is still
-          described {hero ? 'on the exhibit page' : 'in the text'}. To see the model, turn on hardware acceleration or
-          try another browser.
+          The interactive model needs WebGL, which this browser has turned off or does not support.
+          {#if !daily}Every part is still described {hero ? 'on the exhibit page' : 'in the text'}.{/if}
+          To see the model, turn on hardware acceleration or try another browser.
         {/if}
       </p>
     {/if}
@@ -652,7 +660,9 @@ onMount(() => {
     </div>
 
     <div class="dock" bind:this={dock}>
-      {#if hero && part}
+      {#if daily}
+        {#if placed === pieces}{@render daily.result()}{/if}
+      {:else if hero && part}
         <p class="caption">
           <strong>{part.name}.</strong>
           {@render prose(part.summary)}
@@ -696,7 +706,7 @@ onMount(() => {
           <button type="button" class="act" onclick={playPuzzle}>
             {placed === pieces ? 'Play again' : 'Place one'}
           </button>
-          <p class="tally" aria-live="polite">
+          <p class={['tally', { 'visually-hidden': daily && placed === pieces }]} aria-live="polite">
             {#if placed < pieces}
               <strong>{placed} of {pieces}</strong> in place. Drag each part to its outline.
             {:else if took}
@@ -895,7 +905,7 @@ onMount(() => {
   [data-status='ready'] canvas {
     opacity: 1;
   }
-  .hero canvas {
+  .hero:not(.daily) canvas {
     touch-action: pan-y;
   }
 
@@ -1039,6 +1049,7 @@ onMount(() => {
     left: 0;
     padding: var(--pad) var(--pad) 0;
     pointer-events: none;
+    color: var(--on-tint, var(--ink));
   }
   .plate h1 {
     font-size: clamp(2.25rem, 1.4rem + 2.9vw, 4.5rem);
@@ -1069,6 +1080,7 @@ onMount(() => {
     font-size: 1rem;
     font-stretch: 100%;
     font-weight: 500;
+    color: var(--on-tint, var(--ink-2));
   }
   .plate .note a {
     text-decoration-color: currentColor;
@@ -1198,6 +1210,11 @@ onMount(() => {
     align-items: center;
     gap: var(--s4);
     padding-right: var(--s3);
+  }
+  /* The result says it all. The line stays for screen readers. */
+  .daily .scrub:has(.visually-hidden) {
+    grid-template-columns: 1fr;
+    padding-right: 0;
   }
   .scrub.wide {
     grid-template-columns: 11rem minmax(0, 1fr);
