@@ -32,6 +32,7 @@ src/things/*.ts                246 light models in 13 files; expand.ts turns eac
 | `src/components/Box.astro`, `Bench.astro` | The home page's packed box and the things to throw about |
 | `src/pages/sitemap.xml.ts` | Lists every page, from the same data as the pages |
 | `src/layouts/inline.js` | The script and style that must apply before the first paint. The build hashes the script for the content security policy |
+| `src/layouts/preloads.js` | Tells an object's page which scripts it will need, so they download side by side |
 | `scripts/validate.ts` | Checks that words and geometry describe the same object |
 
 ## Decisions
@@ -78,6 +79,11 @@ Styles in attributes are allowed, because the tints, tiles and labels set them.
 The loop stops when every spring is at rest.
 The 24 objects that open in Motion keep it running until they are paused or scrolled out of view.
 Shadows are redrawn only when the object changes shape, not when the camera moves.
+
+**Shadow shaders are compiled by hand.**
+`compileAsync` in three.js prepares the shaders of the picture but not those of the shadows.
+The first draw then built them on the spot and held the page.
+`shadowShaders()` in the stage prepares them with the rest.
 
 **One mesh per group of pieces that move together.**
 The house first ran at 23 fps on the throttled phone profile, with about 400 draw calls.

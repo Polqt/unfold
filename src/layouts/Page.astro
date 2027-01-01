@@ -40,6 +40,7 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     <style is:inline set:html={STYLE} />
     <script is:inline set:html={SCRIPT} />
     <script is:inline type="speculationrules" set:html={RULES} />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

@@ -133,6 +133,26 @@ Before, the picture did not visibly change from about 0.35 s to 1.45 s after the
 The model itself is still ready about 1.2 s after the click.
 People who ask for reduced motion get the still picture as before.
 
+### The freeze before an object came apart, on 2027-01-01
+
+The model was ready, then the page held still just before it moved.
+The cause was the shadows: three.js compiles the shaders of the picture ahead of time, but not those of the shadows, so the first draw built them.
+Now they are prepared with the others.
+Before the first parts move, the stage is also set up in separate steps, so that no single one holds the page for long.
+
+The human heart, in a fresh browser on Intel UHD graphics with Direct3D 11:
+
+| | Before, 4 runs | After, 5 runs |
+| --- | ---: | ---: |
+| Longest task while setting up | about 98 ms in every run | 35 to 42 ms |
+| Longest gap at the first draw | 79 to 108 ms in 2 runs | under 50 ms in 3 runs, 83 and 90 ms in 2 |
+
+The two slower runs are not explained.
+One run also lost 204 ms while the browser created the graphics context, which the page does not control.
+
+The page of an object now also names the scripts it needs in its head.
+On a slowed connection of 4 Mbit/s with 150 ms of delay, the model was ready about 0.5 s sooner in 7 of 12 runs and 0.05 to 0.1 s sooner in the rest.
+
 ### Parts left the canvas while coming apart
 
 At full slider some parts went up to 94 pixels past the edge.
@@ -322,6 +342,7 @@ No frames were drawn while a model was at rest.
 
 ## Known limits
 
+- On 2027-01-01 one Firefox run of "taking apart is reversible" found a difference of 0.21 while the computer was busy. It passed 13 of 13 times when repeated, and the cause is not known.
 - On a phone held sideways at 844 by 390, the floppy disk and the slide rule reach about 1 pixel past the edge of the plate at full slider.
 - Nothing was tested on a real phone, or by a screen reader user. Automated rules find only some accessibility problems.
 - The text was drafted with AI from the listed sources. No specialist has reviewed it.

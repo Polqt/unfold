@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { devices, expect, type Page, test } from '@playwright/test';
 import type { Stage } from '../src/engine/stage';
 import { things } from '../src/things';
 
@@ -385,6 +385,43 @@ test('a link opens the same view: mode, position, side and part @smoke', async (
   await expect(page).toHaveURL(/\/objects\/brushed-dc-motor\?view=unfold$/);
 });
 
+test('the share button copies the link to what is on the stage', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/objects/brushed-dc-motor?view=cutaway&at=0.4#commutator');
+  await rest(page);
+  await button(page, 'Share').click();
+  await expect(page.getByText('Link copied')).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/\/objects\/brushed-dc-motor\?view=cutaway&at=0\.4#commutator$/);
+});
+
+test('when the link cannot be copied, the share button says where it is', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+  });
+  await page.goto('/objects/brushed-dc-motor?view=unfold');
+  await rest(page);
+  await button(page, 'Share').click();
+  await expect(page.getByText('Copy it from the address bar')).toBeVisible();
+});
+
+test('on a phone the share button opens the phone’s own share sheet', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    navigator.share = async (data) => {
+      document.title = JSON.stringify(data);
+    };
+  });
+  await page.goto('/objects/brushed-dc-motor?view=unfold');
+  await rest(page);
+  await button(page, 'Share').tap();
+  await expect(page).toHaveTitle(
+    /"title":"Brushed DC motor: Unfold","url":"[^"]+\/objects\/brushed-dc-motor\?view=unfold"/,
+  );
+  await context.close();
+});
+
 test('a link with nonsense in it still opens the object', async ({ page }) => {
   await page.goto('/objects/brushed-dc-motor?view=toString&apart=lots&at=-9&side=up&ref=chat#nothing');
   // As without the nonsense: it runs.
@@ -512,6 +549,10 @@ test('things on the bench can be dragged, thrown and nudged, and still open', as
   const held = await place();
   expect(held[0] - x).toBeCloseTo(100, 0);
   expect(held[1] - y).toBeCloseTo(60, 0);
+  // Its picture hangs back from where it was going, and straightens once the hand is still.
+  const lean = () => thing.locator('img').evaluate((e) => Number.parseFloat(e.style.rotate));
+  await expect.poll(lean, { intervals: [20] }).toBeLessThan(-1);
+  await expect.poll(lean).toBe(0);
   // A pause before letting go is not a throw, and letting go is not a click.
   await page.waitForTimeout(200);
   await page.mouse.up();
@@ -588,6 +629,19 @@ test('the home page moves once as it is read, and ends up right', async ({ page 
   );
   expect(first).toBe('0');
   await expect(total).toHaveText(sum!);
+  // Only then does the stamp come down.
+  await expect(page.locator('.stamp')).toHaveCSS('opacity', '1');
+});
+
+test('the headline comes apart under a mouse, and still reads as one word', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'The world, disassembled' })).toBeVisible();
+  const letter = page.locator('h1 .broken i').first();
+  await expect(letter).toHaveCSS('transform', 'none');
+  await page.locator('h1 .broken').hover();
+  await expect(letter).not.toHaveCSS('transform', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(letter).toHaveCSS('transform', 'none');
 });
 
 test('works from the keyboard alone', async ({ page }) => {
@@ -765,6 +819,7 @@ for (const [width, height] of SIZES) {
 const TINTED = [...new Map(things.map((t) => [t.tint, `/objects/${t.slug}`])).values()];
 for (const path of new Set([...PAGES, ...TINTED, '/objects/brushed-dc-motor#commutator'])) {
   test(`no accessibility violations: ${path}`, async ({ page }) => {
+    if (path === '/collections') test.slow(); // Every object is on it: 20 s on a quiet machine.
     await page.goto(path);
     if (path === '/') await page.locator('.exhibit').scrollIntoViewIfNeeded();
     if (path === '/' || path.startsWith('/objects')) await calm(page);

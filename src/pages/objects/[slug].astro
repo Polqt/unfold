@@ -7,6 +7,16 @@ import Page from '../../layouts/Page.astro';
 export const getStaticPaths = () =>
   objects.map((exhibit) => ({ params: { slug: exhibit.slug }, props: { exhibit } }));
 const { exhibit } = Astro.props;
+
+// Everything the object needs, named up front. The build turns these into the built files.
+const modules = [
+  'components/Exhibit.svelte',
+  'engine/stage.ts',
+  ...(exhibit.light
+    ? ['things/kit.ts', `things/${exhibit.light}.ts`]
+    : [`exhibits/${exhibit.slug}/geometry.ts`]),
+  ...(exhibit.slug === 'human-heart' ? ['exhibits/human-heart/worker.ts'] : []),
+];
 ---
 
 <Page
@@ -14,6 +24,9 @@ const { exhibit } = Astro.props;
   description={exhibit.summary}
   image={`/thumbs/${exhibit.slug}-open.webp`}
 >
+  <Fragment slot="head">
+    {modules.map((file) => <link rel="modulepreload" href={`/src/${file}`} />)}
+  </Fragment>
   <Exhibit {exhibit} client:load />
   <section aria-labelledby="another">
     <div>

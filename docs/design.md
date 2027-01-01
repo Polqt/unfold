@@ -75,6 +75,9 @@ They live in `src/styles/global.css`.
 - In the puzzle a piece stays under the pointer and keeps the speed it is thrown at. Its outline lights up when letting go would place it, and it then springs home. "Place one" does the same for anyone who cannot drag.
 - A tile opens its object on hover. Without a pointer, it opens as it scrolls through the middle of the screen.
 - Following a tile morphs it into the object's stage, with a cross-document view transition. Browsers without it just load the page. The opt-in is inline in the head, because Chrome often dropped the transition when it had to wait for a stylesheet.
+- The title in the box is broken like the objects: its letters come apart under the pointer and close again. They move as springs, because they follow a hand.
+- "Warranty ends at this line" tears in two as it scrolls past. The receipt prints its barcode and is stamped once its total stands.
+- Nothing on the home page moves by itself for more than a moment. It answers the scroll, the pointer, or plays once.
 - Sections are uncovered once as they arrive, up to 60 ms apart. Nothing waits for it, and without JavaScript nothing is hidden.
 - The bar has no background until something is under it.
 - Reduced motion jumps to the result and keeps the short fades.

@@ -52,6 +52,8 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
   for (const thing of mat?.querySelectorAll<HTMLAnchorElement>('a') ?? []) {
     const cell = thing.parentElement as HTMLElement;
     const axes = [0, 1].map(() => ({ at: 0, speed: 0, target: 0 }));
+    const picture = thing.querySelector('img');
+    const swing = { at: 0, speed: 0, target: 0 };
     let frame = 0;
     let held: { id: number; x: number; y: number; from: number[]; moved: boolean } | undefined;
     let trail: { t: number; x: number; y: number }[] = [];
@@ -59,6 +61,7 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
 
     const draw = () => {
       thing.style.transform = `translate(${axes[0].at}px, ${axes[1].at}px)`;
+      if (picture && !still.matches) picture.style.rotate = `${swing.at}deg`;
     };
     /** How far the thing may travel on an axis, and the size of the mat there. */
     const reach = (axis: number) => {
@@ -79,9 +82,14 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
         const spent = frameTime(now - last, elapsed) / 1000;
         elapsed = now - last;
         last = now;
-        const resting = axes.map((a) => settle(a, spent)).every(Boolean);
+        // In the hand, the pointer moves it and only the swing is left to the springs. Held still, it hangs straight.
+        if (held) axes[0].speed *= Math.abs(axes[0].speed) < 5 ? 0 : 0.002 ** spent;
+        const landed = held ? !axes[0].speed : axes.map((a) => settle(a, spent)).every(Boolean);
+        // It hangs back from the way it is going, more the faster it goes.
+        swing.target = Math.max(-16, Math.min(16, -axes[0].speed / 90));
+        const hangs = settle(swing, spent, 0.5, 0.45);
         draw();
-        if (!resting) frame = requestAnimationFrame(step);
+        frame = landed && hangs ? 0 : requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
     };
@@ -108,6 +116,8 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
       if (held || e.button) return;
       // Caught where it is, even in mid-throw.
       cancelAnimationFrame(frame);
+      frame = 0;
+      axes[0].speed = 0;
       held = { id: e.pointerId, x: e.clientX, y: e.clientY, from: axes.map((a) => a.at), moved: false };
       trail = [{ t: e.timeStamp, x: e.clientX, y: e.clientY }];
       cell.style.zIndex = String(++top);
@@ -132,7 +142,10 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
         const allowed = inside(i, wanted);
         a.at = allowed + rubberband(wanted - allowed, reach(i).room);
       }
+      const [before, now] = trail.slice(-2);
+      if (now?.t > before.t) axes[0].speed = ((now.x - before.x) / (now.t - before.t)) * 1000;
       draw();
+      if (!frame) run();
     });
     const up = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return;
@@ -153,6 +166,8 @@ const laid = LAID.map(([slug, x, y, w, r]) => ({ slug, title: find(slug).title, 
       if (!move) return;
       e.preventDefault();
       cancelAnimationFrame(frame);
+      frame = 0;
+      Object.assign(swing, { at: 0, speed: 0 });
       for (const [i, a] of axes.entries()) {
         a.at = a.target = inside(i, a.at + move[i] * (e.shiftKey ? 80 : 16));
         a.speed = 0;

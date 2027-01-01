@@ -103,6 +103,9 @@ float wood() {
   return 1.0 + uGrain * (0.09 - 0.34 * ring + 0.2 * fine + 0.14 * broad);
 }`;
 
+/** Lets the browser draw a frame between two long pieces of work. */
+export const pause = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
+
 /** The corners of a box, turned. The first and the last are opposite. */
 const corners = ({ min, max }: THREE.Box3, turn: THREE.Quaternion) =>
   [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
@@ -297,22 +300,48 @@ export class Stage {
   /** Builds the shaders side by side, those of the hidden moving parts too, so no later click waits. */
   private async shaders() {
     const { renderer } = this;
+    // The stills are moving meanwhile: give the page a turn between the model and the lighting.
+    await pause();
+    if (this.abort.signal.aborted) return;
     // A rehearsal of the lighting: everything it would draw only has its shaders started.
     const { render } = renderer;
     const waits: Promise<unknown>[] = [];
     renderer.render = (scene, camera) => void waits.push(renderer.compileAsync(scene, camera));
     const clear = this.light();
     renderer.render = render;
-    await Promise.all([...waits, renderer.compileAsync(this.scene, this.camera)]);
+    waits.push(renderer.compileAsync(this.scene, this.camera), this.shadowShaders());
+    await Promise.all(waits);
     if (this.abort.signal.aborted) return;
     this.light()();
     clear();
     // Windows drivers go on compiling after they say they are done, and a draw before the end freezes
     // the whole page. ponytail: a fixed pause, as WebGL has no signal for this; measured at 200 ms.
-    await new Promise((r) => setTimeout(r, 200));
+    await pause(200);
     if (this.abort.signal.aborted) return;
     this.built = true;
     this.wake();
+  }
+
+  /**
+   * `compileAsync` leaves out the shaders that draw the shadow, and the first frame would wait for them.
+   * three.js shares shaders between materials, so the same kind of material, drawn to a texture, is enough.
+   */
+  private async shadowShaders() {
+    const { renderer } = this;
+    // A part that changes shape takes another shader than one that does not.
+    const kinds = new Map<number, THREE.BufferGeometry>();
+    for (const { meshes } of this.parts.values())
+      for (const { mesh } of meshes)
+        if (mesh.castShadow) kinds.set(mesh.geometry.morphAttributes.position?.length ?? 0, mesh.geometry);
+    const twins = new THREE.Scene();
+    for (const geometry of kinds.values())
+      twins.add(new THREE.Mesh(geometry, new THREE.MeshDepthMaterial({ side: THREE.DoubleSide })));
+    const texture = new THREE.WebGLRenderTarget(1, 1);
+    renderer.setRenderTarget(texture);
+    const ready = renderer.compileAsync(twins, this.sun.shadow.camera, this.scene);
+    renderer.setRenderTarget(null);
+    await ready;
+    texture.dispose();
   }
 
   // --- Commands -------------------------------------------------------------------------------

@@ -71,7 +71,7 @@ const [one, two, three] = [
   <section class="grid" aria-labelledby="ordinary">
     <h2 class="loud" id="ordinary"><span>Nothing here</span> <span>is ordinary</span></h2>
     <Collection only={one} />
-    <p class="bar" style="--tilt:-3deg">Warranty ends at this line</p>
+    <p class="bar seal" style="--tilt:-3deg" data-text="Warranty ends at this line"><span>Warranty ends at this line</span></p>
     <Collection only={two} />
     <p class="bar" style="--tilt:2.5deg">Leftover screws go here</p>
     <Collection only={three} />
@@ -103,6 +103,7 @@ const [one, two, three] = [
         </dl>
         <p>No refunds on opened objects</p>
         <span class="code"></span>
+        <span class="stamp" aria-hidden="true">Opened</span>
       </div>
     </div>
   </section>
@@ -112,7 +113,14 @@ const [one, two, three] = [
       <p>{objects.slice(0, 34).map((o) => o.title).join(' + ')}</p>
     </div>
     <div class="peers" aria-hidden="true">
-      {peers.map((slug, i) => <img src={`/thumbs/small/${slug}.webp`} alt="" width="480" height="360" loading="lazy" style={`--i:${i - 2}`} />)}
+      {
+        peers.map((slug, i) => (
+          <span style={`--i:${i - 2}`}>
+            <img src={`/thumbs/small/${slug}.webp`} alt="" width="480" height="360" loading="lazy" />
+            <img class="open" src={`/thumbs/small/${slug}-open.webp`} alt="" width="480" height="360" loading="lazy" />
+          </span>
+        ))
+      }
     </div>
     <a class="pill" id="any" href="/collections" data-slugs={objects.map((o) => o.slug).join(' ')}>Surprise me</a>
   </section>
@@ -128,6 +136,8 @@ const [one, two, three] = [
   if (total && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const sum = total.textContent ?? '';
     const parts = Number(sum.replace(/\D/g, ''));
+    const receipt = total.closest('.receipt');
+    receipt?.classList.add('adding');
     const seen = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -138,6 +148,7 @@ const [one, two, three] = [
           const left = (1 - Math.min(1, (time - start) / 1100)) ** 4;
           total.textContent = left ? Math.round(parts * (1 - left)).toLocaleString('en') : sum;
           if (left) requestAnimationFrame(add);
+          else receipt?.classList.remove('adding');
         };
         requestAnimationFrame(add);
       },
@@ -172,6 +183,27 @@ const [one, two, three] = [
     text-align: center;
     text-transform: uppercase;
     rotate: var(--tilt);
+  }
+  /* This one is stuck over the gap between two rows, and scrolling past it tears it: two copies, each cut to its half. */
+  .seal {
+    position: relative;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .seal span,
+  .seal::after {
+    display: block;
+    padding: 0.7em 1em 0.8em;
+    border-radius: 0.5rem;
+    background: var(--steel);
+    clip-path: polygon(0 0, 50% 0, 48.5% 20%, 51% 40%, 48.5% 60%, 51% 80%, 49% 100%, 0 100%);
+  }
+  .seal::after {
+    content: attr(data-text) / '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(100% 0, 50% 0, 48.5% 20%, 51% 40%, 48.5% 60%, 51% 80%, 49% 100%, 100% 100%);
   }
   .pill {
     display: block;
@@ -210,6 +242,7 @@ const [one, two, three] = [
   }
   .receipt {
     --tooth: 0.75rem;
+    position: relative;
     width: min(100%, 25rem);
     margin-inline: auto;
     padding: 3rem 1.75rem 2.5rem;
@@ -251,6 +284,33 @@ const [one, two, three] = [
     margin-top: var(--s5);
     background:
       repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 9px, transparent 9px 11px, var(--ink) 11px 12px, transparent 12px 17px);
+    transition: clip-path 500ms var(--ease-out);
+  }
+  /* Once the sum stands, the barcode is printed and the stamp comes down. */
+  .stamp {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 2.75rem;
+    padding: 0.1em 0.4em 0.15em;
+    border: 0.25rem solid var(--loud);
+    border-radius: 0.5rem;
+    background: var(--sheet);
+    color: var(--loud);
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    rotate: -11deg;
+    transition:
+      transform 220ms var(--ease-out) 350ms,
+      opacity 80ms linear 350ms;
+  }
+  .adding .code {
+    clip-path: inset(0 100% 0 0);
+  }
+  .adding .stamp {
+    opacity: 0;
+    transform: scale(1.7);
   }
 
   .end {
@@ -283,13 +343,25 @@ const [one, two, three] = [
     margin-top: clamp(var(--s6), 5vw, 5rem);
     pointer-events: none;
   }
-  .peers img {
+  .peers span {
+    display: grid;
     width: clamp(5rem, 14vw, 11rem);
-    height: auto;
     margin-inline: -0.75rem;
     rotate: calc(var(--i) * 9deg);
     translate: 0 calc(var(--i) * var(--i) * 0.6rem);
     transition: transform var(--long) var(--ease-out) calc((var(--i) + 2) * 30ms);
+  }
+  .peers img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+    transition:
+      transform var(--long) var(--ease-out) calc((var(--i) + 2) * 30ms),
+      opacity 120ms linear calc((var(--i) + 2) * 30ms);
+  }
+  .peers .open {
+    opacity: 0;
+    transform: scale(0.85);
   }
   .end .pill {
     position: relative;
@@ -300,8 +372,16 @@ const [one, two, three] = [
     .pill:hover {
       background: var(--loud-press);
     }
-    .peers:has(+ .pill:hover) img {
+    .peers:has(+ .pill:hover) span {
       transform: translateY(-12%);
+    }
+    /* And they come apart themselves. */
+    .peers:has(+ .pill:hover) img {
+      opacity: 0;
+    }
+    .peers:has(+ .pill:hover) .open {
+      opacity: 1;
+      transform: none;
     }
   }
   /* The page's own scrolling drives these, so nothing moves by itself and nothing needs a pause button. */
@@ -310,7 +390,9 @@ const [one, two, three] = [
       .bar,
       .receipt,
       .tape p,
-      .peers img {
+      .seal span,
+      .seal::after,
+      .peers span {
         /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
         animation-timing-function: linear;
         animation-fill-mode: both;
@@ -328,7 +410,16 @@ const [one, two, three] = [
         animation-name: pull;
         animation-range: cover;
       }
-      .peers img {
+      .seal span,
+      .seal::after {
+        --away: -1;
+        animation-name: tear;
+        animation-range: cover 55% cover 85%;
+      }
+      .seal::after {
+        --away: 1;
+      }
+      .peers span {
         animation-name: look;
         animation-range: entry 20% cover 35%;
       }
@@ -338,6 +429,12 @@ const [one, two, three] = [
     from {
       translate: calc(var(--tilt) / 1deg * 12vw) 0;
       rotate: calc(var(--tilt) * -1.6);
+    }
+  }
+  @keyframes tear {
+    to {
+      translate: calc(var(--away) * 7vw) 30%;
+      rotate: calc(var(--away) * 7deg);
     }
   }
   @keyframes print {

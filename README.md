@@ -30,7 +30,8 @@ Pull each of the nine apart, then cut it open, watch it run or build it step by 
 Press 2D to flatten any object into a drawing of its front, side or top, or Puzzle to put it back together yourself.
 Sixteen of the light models move too, such as the planetary gears, the gyroscope and the windmill.
 Choose any part of the nine to read what it does, how it is made, why it has that shape and how it fails.
-The address follows what you do, so a copied link opens the same view: the mode, how far it is open, and the chosen part.
+The address follows what you do, so a shared link opens the same view: the mode, how far it is open, and the chosen part.
+Share opens the phone's own share sheet, or copies the link on a computer.
 
 ![The metronome in Puzzle mode, its six loose parts around the outline they belong in](docs/screenshots/d-puzzle.png)
 

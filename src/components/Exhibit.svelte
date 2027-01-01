@@ -15,7 +15,7 @@ interface Props {
 }
 const { exhibit, hero = false }: Props = $props();
 
-// Each exhibit's geometry is its own chunk, fetched with the engine once the page is up.
+// Each exhibit's geometry is its own chunk, fetched with the engine. Its page names both up front.
 const geometries = import.meta.glob<{ default: () => ExhibitModel | Promise<ExhibitModel> }>(
   '../exhibits/*/geometry.ts',
 );
@@ -296,6 +296,32 @@ $effect(() => {
   return () => clearTimeout(wait);
 });
 
+let shared = $state('');
+let forget: ReturnType<typeof setTimeout>;
+
+async function share() {
+  const url = location.href;
+  // Phones have a sheet with everybody in it. On a computer the link itself is more use.
+  if (matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
+    // It rejects when the sheet is closed again, which is no error.
+    await navigator.share({ title: `${exhibit.title}: Unfold`, url }).catch(() => {});
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    shared = 'Link copied';
+  } catch {
+    shared = 'Your browser did not allow copying the link. Copy it from the address bar.';
+  }
+  clearTimeout(forget);
+  forget = setTimeout(
+    () => {
+      shared = '';
+    },
+    1200 + 60 * shared.length,
+  );
+}
+
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && selected) select(null, document.activeElement === canvas ? 'canvas' : 'text');
 }
@@ -401,7 +427,8 @@ onMount(() => {
   (async () => {
     try {
       // At the same time: a sculpted model takes as long to build as the engine takes to arrive.
-      const [{ Stage }, model] = await Promise.all([import('../engine/stage'), build()]);
+      const [{ Stage, pause }, model] = await Promise.all([import('../engine/stage'), build()]);
+      await pause();
       if (gone) return;
       stage = new Stage(canvas, exhibit, model, {
         reducedMotion: still,
@@ -421,7 +448,7 @@ onMount(() => {
         },
       });
       // Shaders are ready within milliseconds, but a slow driver must not hold the object back.
-      await Promise.race([stage.ready, new Promise((r) => setTimeout(r, 1000))]);
+      await Promise.race([stage.ready, pause(1000)]);
       if (gone) return;
     } catch (error) {
       console.error(error);
@@ -616,6 +643,12 @@ onMount(() => {
       <button type="button" aria-label="Reset view" onclick={() => stage?.resetView()}>
         <svg viewBox="0 0 20 20"><path d="M4.5 8V4.5H8M12 4.5h3.5V8M15.5 12v3.5H12M8 15.5H4.5V12" /></svg>
       </button>
+      {#if !hero}
+        <button type="button" aria-label="Share" onclick={share}>
+          <svg viewBox="0 0 20 20"><path d="M10 12.5v-9M6.5 6.5 10 3l3.5 3.5M6 9.5H4.5v7h11v-7H14" /></svg>
+        </button>
+        <div class="shared" role="status">{#if shared}<p>{shared}</p>{/if}</div>
+      {/if}
     </div>
 
     <div class="dock" bind:this={dock}>
@@ -1067,6 +1100,33 @@ onMount(() => {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.4;
+  }
+  /* Comes out of the button that was pressed. */
+  .shared {
+    position: absolute;
+    left: calc(100% + var(--s2));
+    bottom: 0;
+  }
+  .shared p {
+    display: grid;
+    align-items: center;
+    width: max-content;
+    max-width: 15rem;
+    min-height: var(--tap);
+    padding: var(--s2) var(--s4);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    border-radius: var(--r-card);
+    background: var(--ink);
+    color: var(--paper);
+    transform-origin: 0 100%;
+    transition:
+      transform var(--short) var(--ease-out),
+      opacity var(--short) var(--ease-out);
+    @starting-style {
+      transform: scale(0.95);
+      opacity: 0;
+    }
   }
 
   /* One control, always in the same place. */

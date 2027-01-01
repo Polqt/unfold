@@ -222,6 +222,26 @@ const still = (name: string) => ({
     }
   }
 
+  /* The shape lags a little behind its object, so the one stands in front of the other. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .wide figure:not(.loose)::before {
+        animation-name: lag;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes lag {
+    from {
+      translate: 0 -5%;
+    }
+    to {
+      translate: 0 5%;
+    }
+  }
+
   /* Without a pointer, scrolling a tile to the middle does. */
   @media (hover: none) and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
