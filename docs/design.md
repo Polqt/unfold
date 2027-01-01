@@ -64,13 +64,15 @@ They live in `src/styles/global.css`.
 - An object that can move opens moving: its parts come together while it already runs. It pauses where nobody sees it. A link to a part, a view or the parts laid out opens that instead, and reduced motion opens it still.
 - Parts leave in stages, in the order they would really come off.
 - A turning object keeps the speed it was let go of and slows to a stop. A touch stops it under the finger. Past its limits the view gives a little, then returns.
-- The box unpacks once. "Pack another box" swaps its eight objects: the old ones sink in quickly, the new ones rise in turn.
-- Things on the bench follow the pointer exactly, keep the speed they are thrown at, and stop inside the mat. A thing can be caught in mid-throw. Arrow keys move it without animation.
+- The box drops in, its flaps fall open and its objects rise out of it, once. Then each object comes apart and closes again, one after another, to show what the site does. A mouse over one opens it, and a click on the box opens them all. "Pack another box" swaps its eight objects: the old ones sink in quickly, the new ones rise in turn.
+- Things on the bench are tossed onto the mat the first time it is seen. They follow the pointer exactly, keep the speed they are thrown at, and stop inside the mat. A thing can be caught in mid-throw. Arrow keys move it without animation.
 - The name is set down one letter at a time, and hops when the box is packed again. With a mouse, each letter turns to face the pointer on its own spring.
 - The flaps fold in over the old things and open for the new ones.
 - Large two-line headings open like a card, hinged where the lines meet. The scroll drives it, so it runs backwards too.
 - The footer puts the name back together as the page ends.
-- The receipt and the tape move with the scroll, never on their own.
+- The exhibit on the home page waits in one piece and comes apart when half of it can be seen.
+- The tape moves with the scroll, and so does the receipt. Its total counts up once, when the receipt is out.
+- In the puzzle a piece stays under the pointer and keeps the speed it is thrown at. Its outline lights up when letting go would place it, and it then springs home. "Place one" does the same for anyone who cannot drag.
 - A tile opens its object on hover. Without a pointer, it opens as it scrolls through the middle of the screen.
 - Following a tile morphs it into the object's stage, with a cross-document view transition. Browsers without it just load the page. The opt-in is inline in the head, because Chrome often dropped the transition when it had to wait for a stylesheet.
 - Sections are uncovered once as they arrive, up to 60 ms apart. Nothing waits for it, and without JavaScript nothing is hidden.

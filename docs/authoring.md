@@ -38,7 +38,7 @@ The one line outside the folder is the object's background: add a `[data-object=
    | `uncut` | Keeps solid shafts and balls whole in section |
    | `enclosed` | Keeps an inner part dark until the object is opened, so an opening such as a pupil reads black |
    | `step` | When the part arrives in the build sequence |
-   | `modes` | `unfold`, `cutaway`, `motion`, `build`. List only those that explain something. 2D is always there |
+   | `modes` | `unfold`, `cutaway`, `motion`, `build`. List only those that explain something. 2D and Puzzle are always there |
    | `view.portrait` | `upright` or `inverted` stands a long object on end in a tall window |
    | `fidelity` | What the model leaves out. Required, and shown to readers |
 
@@ -59,7 +59,10 @@ Read each cited source again before you publish.
 ## Adding a light model
 
 A light model shows the main parts and the order they go together in.
-It has no motion or build sequence.
+It has no build sequence.
+It can have a `motion`: a title, a sentence about what to watch, and a `move` function that turns or shifts its parts for a given moment.
+Parts left out of `show` fade to outlines, for a mechanism that is hidden inside.
+`bun run validate` runs every motion at four moments.
 Its cutaway, a slice through the middle, and its 2D drawings are worked out for you.
 
 1. Read the Wikipedia article about the object.

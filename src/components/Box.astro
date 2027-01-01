@@ -86,7 +86,8 @@ const [first] = boxes;
           PLACES.map((p, i) => (
             <li style={`left:${p.x}%;top:${p.y}%;width:${p.w}%;--dx:${p.dx}cqw;--dy:${p.dy}cqh;--lean:${p.r}deg;--i:${i}`}>
               <a href={`/objects/${first.slugs[i]}`} aria-label={first.titles[i]}>
-                <img src={`/thumbs/${first.slugs[i]}.webp`} alt="" width="960" height="720" fetchpriority="high" />
+                <img src={`/thumbs/small/${first.slugs[i]}.webp`} alt="" width="480" height="360" fetchpriority="high" />
+                <img class="open" src={`/thumbs/small/${first.slugs[i]}-open.webp`} alt="" width="480" height="360" fetchpriority="low" />
               </a>
             </li>
           ))
@@ -99,7 +100,7 @@ const [first] = boxes;
             <stop offset="1" stop-color="#c0854b" />
           </linearGradient>
         </defs>
-        <path d="M90 150H510L498 412H102Z" fill="url(#card)" />
+        <path class="card" d="M90 150H510L498 412H102Z" fill="url(#card)" />
         <path class="tape" d="M270 150H330V268L322 262 314 268 306 262 298 268 290 262 282 268 276 262 270 268Z" />
         <g class="print">
           <path d="M150 372V330M136 344 150 328 164 344M190 372V330M176 344 190 328 204 344M132 384H208" />
@@ -132,17 +133,62 @@ const [first] = boxes;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     let now = 0;
     let latest = 0;
+
+    // Everything in the box comes apart for a moment, one thing after another from the left.
+    // Classes and transitions, so a pointer or a second round can take over at any point.
+    let timers: number[] = [];
+    const wave = (gap: number) => {
+      timers.forEach(clearTimeout);
+      const across = [...links].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      timers = across.flatMap((a, i) => [
+        window.setTimeout(() => a.classList.add('peek'), i * gap),
+        window.setTimeout(() => a.classList.remove('peek'), i * gap + 700),
+      ]);
+    };
+    const shut = () => {
+      timers.forEach(clearTimeout);
+      for (const a of links) a.classList.remove('peek');
+    };
+    const settled = async (mine: number) => {
+      await Promise.allSettled([
+        ...links.flatMap((a) => a.getAnimations().map((rising) => rising.finished)),
+        ...[...hero.querySelectorAll<HTMLImageElement>('.open')].map((image) => image.decode()),
+      ]);
+      if (mine === latest && !still.matches) wave(90);
+    };
+    settled(latest);
+
+    // Poke the cardboard: the box hops, and what is inside rattles open.
+    const box = hero.querySelector<HTMLElement>('.box');
+    hero.querySelector('.card')?.addEventListener('click', () => {
+      if (still.matches || !box) return;
+      const from = getComputedStyle(box).transform;
+      for (const old of box.getAnimations()) if (!(old instanceof CSSTransition)) old.cancel();
+      box.animate(
+        [
+          { transform: from, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          { transform: 'translateY(-9%) scale(0.98, 1.03)', offset: 0.4, easing: 'cubic-bezier(0.4, 0, 0.7, 1)' },
+          { transform: 'scale(1.04, 0.94)', offset: 0.7, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          { transform: 'none' },
+        ],
+        560,
+      );
+      wave(30);
+    });
+
     hero.querySelector('#pack')?.addEventListener('click', async () => {
       now = (now + 1) % boxes.length;
       const mine = ++latest;
-      const box = boxes[now];
+      const next = boxes[now];
       // The new things are ready before the old ones leave, so the box is never empty for long.
       await Promise.allSettled(
-        box.slugs.map((slug) => {
-          const image = new Image();
-          image.src = `/thumbs/${slug}.webp`;
-          return image.decode();
-        }),
+        next.slugs
+          .flatMap((slug) => [slug, `${slug}-open`])
+          .map((file) => {
+            const image = new Image();
+            image.src = `/thumbs/small/${file}.webp`;
+            return image.decode();
+          }),
       );
       const sink = still.matches ? 'none' : 'translateY(45%) scale(0.92)';
       // The flaps fold in over the old things and swing out again for the new ones.
@@ -159,6 +205,8 @@ const [first] = boxes;
           });
         }
       };
+      if (mine !== latest) return;
+      shut();
       fold(false);
       await Promise.allSettled(
         links.map((a, i) => {
@@ -172,7 +220,7 @@ const [first] = boxes;
         }),
       );
       if (mine !== latest) return;
-      hero.style.setProperty('--scene', box.colour);
+      hero.style.setProperty('--scene', next.colour);
       fold(true);
       if (!still.matches) {
         for (const [i, letter] of letters.entries()) {
@@ -184,10 +232,11 @@ const [first] = boxes;
         }
       }
       for (const [i, a] of links.entries()) {
-        a.href = `/objects/${box.slugs[i]}`;
-        a.ariaLabel = box.titles[i];
-        const image = a.querySelector('img');
-        if (image) image.src = `/thumbs/${box.slugs[i]}.webp`;
+        a.href = `/objects/${next.slugs[i]}`;
+        a.ariaLabel = next.titles[i];
+        const [closed, open] = a.querySelectorAll('img');
+        closed.src = `/thumbs/small/${next.slugs[i]}.webp`;
+        open.src = `/thumbs/small/${next.slugs[i]}-open.webp`;
         for (const old of a.getAnimations()) old.cancel();
         a.animate([{ transform: sink, opacity: 0 }, {}], {
           duration: 520,
@@ -196,6 +245,7 @@ const [first] = boxes;
           fill: 'backwards',
         });
       }
+      settled(mine);
     });
 
     // Each letter turns to face a mouse, on its own spring. Touch has nothing to look at.
@@ -282,7 +332,12 @@ const [first] = boxes;
     width: 40%;
     aspect-ratio: 600 / 420;
     translate: -50% 0;
+    transform-origin: bottom;
+    transition: transform var(--quick) var(--ease-out);
     filter: drop-shadow(0 1.5rem 1.25rem rgb(60 40 15 / 0.22));
+  }
+  .box:has(.card:active) {
+    transform: scale(1.03, 0.95);
   }
   .box svg {
     position: absolute;
@@ -291,6 +346,9 @@ const [first] = boxes;
     height: 100%;
     overflow: visible;
     pointer-events: none;
+  }
+  .box .card {
+    pointer-events: auto;
   }
   ul {
     position: absolute;
@@ -302,14 +360,27 @@ const [first] = boxes;
   }
   a {
     display: block;
+    position: relative;
     border-radius: var(--r-card);
   }
   img {
     width: 100%;
-    transition: transform var(--short) var(--ease-out);
+    transition:
+      opacity var(--short) ease,
+      transform var(--long) var(--ease-out);
   }
-  a:active img {
-    transform: scale(0.97);
+  .open {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  /* In parts: for a mouse, for the keyboard, and in turn when the box has just been packed. */
+  a:is(.peek, :focus-visible) img {
+    transform: translateY(-9%) scale(1.08);
+    opacity: 0;
+  }
+  a:is(.peek, :focus-visible) .open {
+    opacity: 1;
   }
   .tape {
     fill: #f0d9b0;
@@ -378,8 +449,19 @@ const [first] = boxes;
   }
   @media (hover: hover) and (pointer: fine) {
     a:hover img {
-      transform: translateY(-7%) scale(1.05);
+      transform: translateY(-9%) scale(1.08);
+      opacity: 0;
     }
+    a:hover .open {
+      opacity: 1;
+    }
+    .card {
+      cursor: pointer;
+    }
+  }
+  a:active img {
+    transform: scale(0.97);
+    transition-duration: var(--quick);
   }
   /* Upright screens have height to spare: a larger box, in front of the word. */
   @media (max-aspect-ratio: 4 / 5) {
@@ -392,9 +474,12 @@ const [first] = boxes;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* The flaps swing off the opening, then the things come up out of it. */
+    /* The box is set down, its flaps swing off the opening, then the things come up out of it. */
+    .box {
+      animation: drop 640ms backwards;
+    }
     .flap {
-      animation: hinge 700ms var(--ease-out) backwards;
+      animation: hinge 700ms var(--ease-out) 300ms backwards;
     }
     .up,
     .down {
@@ -405,7 +490,7 @@ const [first] = boxes;
       --shut: scaleX(-1);
     }
     a {
-      animation: rise 760ms cubic-bezier(0.2, 1.25, 0.4, 1) calc(180ms + var(--i) * 45ms) backwards;
+      animation: rise 760ms cubic-bezier(0.2, 1.25, 0.4, 1) calc(400ms + var(--i) * 45ms) backwards;
     }
     /* The letters are set down one by one, each rocking as it lands. */
     .name :global(i) {
@@ -427,6 +512,21 @@ const [first] = boxes;
         animation-timeline: scroll();
         animation-range: 0 90svh;
       }
+    }
+  }
+  @keyframes drop {
+    /* Never see-through: the browser counts the first paint from when it can be seen. */
+    from {
+      transform: translateY(-38%) rotate(-3deg);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+    }
+    50% {
+      transform: scale(1.05, 0.9);
+      animation-timing-function: var(--ease-out);
+    }
+    75% {
+      transform: translateY(-2.5%) scale(0.99, 1.02);
+      animation-timing-function: var(--ease-in-out);
     }
   }
   @keyframes hinge {

@@ -27,9 +27,12 @@ Nine are covered in depth:
 The other 246 are light models, from a hamburger to a Saturn V: they come apart into their main parts and can be cut in half, with a line about each part and one source.
 
 Pull each of the nine apart, then cut it open, watch it run or build it step by step, whichever explains that object.
-Press 2D to flatten any object into a drawing of its front, side or top.
+Press 2D to flatten any object into a drawing of its front, side or top, or Puzzle to put it back together yourself.
+Sixteen of the light models move too, such as the planetary gears, the gyroscope and the windmill.
 Choose any part of the nine to read what it does, how it is made, why it has that shape and how it fails.
 The address follows what you do, so a copied link opens the same view: the mode, how far it is open, and the chosen part.
+
+![The metronome in Puzzle mode, its six loose parts around the outline they belong in](docs/screenshots/d-puzzle.png)
 
 | A turbofan taken apart                                                       | On a phone                                                                                |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

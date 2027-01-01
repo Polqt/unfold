@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
-  around, at, ball, board, box, circle, coil, disc, facing, gear, group, holed, LAID, lathe, lying, many, ngon, OPEN, type Point, part as p,panel, 
-  pipe, plate, poly, ring, rod, soft, type Thing, turn, wire,
+  around, at, ball, board, box, circle, coil, disc, facing, gear, group, holed, LAID, lathe, lying,
+  many, ngon, OPEN, type Point, part as p, panel, pipe, plate, poly, ring, rod, soft, spin,
+  type Thing, turn, wire, X, Y, Z,
 } from './kit';
 
 const category = 'Mechanical Engineering';
@@ -86,6 +87,21 @@ export default [
     slug: 'piston', title: 'Piston', category, article: 'Piston', tint: 'tomato', axis: 'y', view: [32, 14],
     summary: 'It goes up and down so that something else can go round and round.',
     what: 'The moving part inside a cylinder, made gas-tight by its rings. Engines, pumps and compressors all use pistons.',
+    motion: {
+      title: 'Run', room: 0.3,
+      text: 'The big end of the rod goes round with the crankshaft, which is not drawn. The small end can only go up and down, because the piston is held by the cylinder.',
+      move: (part, t, amount) => {
+        // The throw of the crank and the length of the rod. At rest the piston is at the top.
+        const r = 0.42 * amount;
+        const x = r * Math.sin(t * 3);
+        const drop = r * Math.cos(t * 3) - r;
+        const lean = Math.asin(x / 1.94);
+        for (const id of ['rod-cap', 'connecting-rod']) spin(part(id), Z, lean, [0, -1.44, 0]).position.add({ x, y: drop, z: 0 });
+        const slide = drop + 1.94 * (Math.cos(lean) - 1);
+        for (const id of ['pin', 'piston', 'rings']) spin(part(id), Y, 0).position.y += slide;
+        return 'Going round at the bottom, up and down at the top.';
+      },
+    },
     parts: [
       p('Rod cap', 'steel', 'Bolts on from below and closes round the crankshaft.', () => at(turn(facing(pipe(0.55, 0.38, -0.17, 0.17, undefined, [Math.PI * 0.5, Math.PI * 1.5])), 0, 0, -Math.PI / 2), 0, -1.45, 0)),
       p('Connecting rod', 'steel', 'Turns a straight push into a turn of the crank.', () => group(at(turn(facing(pipe(0.55, 0.38, -0.17, 0.17, undefined, [-Math.PI * 0.5, Math.PI * 0.5])), 0, 0, -Math.PI / 2), 0, -1.43, 0), board(poly([[-0.24, -0.97], [0.24, -0.97], [0.13, 0.3], [-0.13, 0.3]]), -0.09, 0.09), at(facing(pipe(0.27, 0.165, -0.16, 0.16)), 0, 0.5, 0))),
@@ -149,6 +165,16 @@ export default [
     slug: 'worm-drive', title: 'Worm drive', category, article: 'Worm drive', tint: 'mint', axis: 'y', view: [34, 18],
     summary: 'The screw can turn the wheel, but the wheel can hardly ever turn the screw.',
     what: 'A pair of gears in which a worm, shaped like a screw, meshes with a worm wheel.',
+    motion: {
+      title: 'Turn',
+      text: 'The worm is a screw. Each turn slides its thread along by one tooth, and the wheel has to follow. The wheel has 30 teeth, so it turns slowly and pushes hard.',
+      move: (part, t) => {
+        const worm = t * 5;
+        for (const id of ['worm', 'crank']) spin(part(id), X, worm, [0, 0.87, 0]);
+        for (const id of ['worm-wheel', 'wheel-shaft']) spin(part(id), Z, -worm / 30);
+        return 'It takes 30 turns of the worm to turn the wheel once.';
+      },
+    },
     parts: [
       p('Wheel shaft', 'steel', 'Turns slowly, with a lot of force.', () => at(facing(disc(0.16, -0.8, 0.8)), 0, -0.55, 0)),
       p('Worm wheel', 'golden', 'Moves on by one tooth for each turn of the worm.', () => at(board(holed(gear(30, 0.93, 0.13), circle(0.17), ...Array.from({ length: 5 }, (_, i) => circle(0.17, 0.55 * Math.cos(i * 1.2566), 0.55 * Math.sin(i * 1.2566)))), -0.24, 0.24), 0, -0.55, 0)),
@@ -178,6 +204,22 @@ export default [
     slug: 'universal-joint', title: 'Universal joint', category, article: 'Universal joint', tint: 'lilac', axis: 'x', view: [26, 20],
     summary: 'It carries a turning motion round a corner.',
     what: 'A joint that connects two rigid shafts that are at an angle to each other.',
+    motion: {
+      title: 'Turn',
+      text: 'Each fork holds the cross by two of its four arms. As the shafts turn, the cross tilts to and fro between them, so one shaft can drive the other round a bend.',
+      move: (part, t) => {
+        const angle = t * 2;
+        const out = new THREE.Vector3(Math.cos(0.32), -Math.sin(0.32), 0);
+        // One pair of arms follows the input fork. The other is square to it and to the output shaft.
+        const first = new THREE.Vector3(0, Math.cos(angle), Math.sin(angle));
+        const second = out.clone().cross(first).normalize();
+        const tilt = new THREE.Matrix4().makeBasis(first.clone().cross(second), first, second);
+        spin(part('input-shaft'), X, angle);
+        for (const id of ['cross', 'bearing-caps']) part(id).quaternion.setFromRotationMatrix(tilt);
+        spin(part('output-shaft'), out, Math.atan2(out.dot(Z.clone().cross(second)), second.z));
+        return 'The cross tilts, so the shafts can turn at an angle.';
+      },
+    },
     parts: (() => {
       const fork = () => [pipe(0.24, 0.12, 0.75, 1.9), disc(0.36, 0.62, 0.76)];
       const arms = (f: 'y' | 'z') => [-1, 1].map((s) => (f === 'y' ? box(0.13, 0.95, 0.42, s * 0.44, 0.24, 0, undefined, 0.05) : box(0.42, 0.95, 0.13, 0, 0.24, s * 0.44, undefined, 0.05)));
@@ -206,6 +248,14 @@ export default [
     slug: 'turbocharger', title: 'Turbocharger', category, article: 'Turbocharger', tint: 'orange', axis: 'x', view: [34, 16],
     summary: 'It uses the exhaust to push more air into the engine.',
     what: 'A device that compresses the air going into an engine, driven by the flow of the exhaust gases.',
+    motion: {
+      title: 'Spin', show: ['turbine-wheel', 'shaft', 'compressor-wheel'],
+      text: 'Exhaust gas blows through one wheel and spins it. The shaft carries that to the other wheel, which presses more air into the engine. A real one turns far faster than this.',
+      move: (part, t) => {
+        for (const id of ['turbine-wheel', 'shaft', 'compressor-wheel']) spin(part(id), X, t * 3);
+        return 'One shaft, two wheels.';
+      },
+    },
     parts: (() => {
       const wheel = (dir: number, n: number) => () => lying(group(lathe([[0, dir * 0.45], [0.55, dir * 0.45], [0.55, dir * 0.5], [0.2, dir * 0.72], [0.12, dir * 1.0], [0, dir * 1.03]].map(([r, y]): Point => [r, y])), around(n, () => turn(board(poly([[0.1, dir * 0.52], [0.54, dir * 0.52], [0.54, dir * 0.58], [0.36, dir * 0.8], [0.36, dir * 0.98], [0.1, dir * 0.98]]), -0.014, 0.014), 0, 0.0, 0))));
       const snail = (dir: number) => group(turn(wire(Array.from({ length: 40 }, (_, i): [number, number, number] => { const a = (i / 39) * 5.6; return [0.82 * Math.cos(a), dir * 0.6, 0.82 * Math.sin(a)]; }), 0.24), 0, 0, -Math.PI / 2), lying(pipe(0.47, 0.4, dir * (dir > 0 ? 0.85 : 1.35), dir * (dir > 0 ? 1.35 : 0.85))));
@@ -223,6 +273,16 @@ export default [
     slug: 'rack-and-pinion', title: 'Rack and pinion', category, article: 'Rack and pinion', tint: 'mint', axis: 'y', view: [24, 20],
     summary: 'A gear that rolls along a straight row of teeth. Your steering wheel uses one.',
     what: 'A round gear, the pinion, engages a flat one, the rack. Together they turn rotation into movement in a line.',
+    motion: {
+      title: 'Steer', room: 0.1,
+      text: 'Teeth on the round gear push teeth on the flat one. Turn the shaft one way and the rack slides one way, turn it back and the rack comes back.',
+      move: (part, t, amount) => {
+        const angle = amount * Math.sin(t * 2);
+        for (const id of ['pinion', 'shaft']) spin(part(id), Z, angle);
+        spin(part('rack'), Y, 0).position.x += 0.8 * angle;
+        return 'Turning becomes sliding.';
+      },
+    },
     parts: [
       p('Guide', 'black', 'Keeps the rack straight.', () => group(box(2.2, 0.12, 0.8, 0, -1.16, 0, undefined, 0.02), box(2.2, 0.3, 0.1, 0, -0.97, 0.35, undefined, 0.02), box(2.2, 0.3, 0.1, 0, -0.97, -0.35, undefined, 0.02))),
       p('Rack', 'golden', 'A gear unrolled into a line. It can only slide.', () => { const step = 0.3142; return board(poly([[-1.9, -1.08], [1.9, -1.08], ...Array.from({ length: 12 }, (_, i) => { const x = (5.5 - i) * step; return ([[0.36, 0], [0.17, 0.2], [-0.17, 0.2], [-0.36, 0]] as Point[]).map(([a, d]): Point => [x + a * step, -0.8 + d]); }).flat(), [-1.9, -0.8]]), -0.26, 0.26); }),

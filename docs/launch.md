@@ -27,3 +27,11 @@ Improvements:
 2. Replace general references with manufacturer documents and standards where they exist.
 3. Test on real phones and with real screen reader users.
 4. Check the light models against sources better than the one article each cites.
+
+# Moving to an own domain
+
+1. Buy the domain. At [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/) the nameservers are already right. Bought elsewhere, add it to Cloudflare as a site and point its nameservers there.
+2. In the Cloudflare dashboard open **Workers & Pages**, the project, **Custom domains**, and add the domain.
+3. Change `site` in `astro.config.mjs`. The sitemap, the canonical addresses and the share pictures follow it. Change the links in `README.md` and in this file.
+4. Build and deploy.
+5. Under **Bulk Redirects**, send `unfold-world.pages.dev` to the new domain with status 301, keeping the path and the query, so that shared links still work ([Cloudflare's steps](https://developers.cloudflare.com/pages/how-to/redirect-to-custom-domain/)).

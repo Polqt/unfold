@@ -25,6 +25,7 @@ src/things/*.ts                246 light models in 13 files; expand.ts turns eac
 | `src/things/` | The light models. `kit.ts` has their shapes, and `expand.ts` works out travel, cutaway and labels |
 | `src/engine/stage.ts` | The renderer. It knows nothing about any particular object |
 | `src/engine/motion.ts` | The spring and the staging curve |
+| `src/engine/puzzle.ts` | Where loose pieces lie, and when one is close enough to snap home |
 | `src/engine/geometry.ts` | Parametric helpers: lathes, tubes, timbers, merging |
 | `src/engine/sculpt.ts` | Organic solids from blended distance fields |
 | `src/components/Exhibit.svelte` | Controls, selection, keyboard, inspector |
@@ -54,7 +55,7 @@ A whole exhibit's shape is 2 to 6 kB compressed.
 The heart and the eye blend simple solids and turn the result into a mesh on the reader's device (`src/engine/sculpt.ts`).
 The heart's solids are shared between up to four workers, so the page still answers while a heart is being made.
 If workers are not available, the same code runs on the main thread, one solid at a time.
-The work itself is not free, so the still picture stays on the stage until the model is ready.
+The work itself is not free, so two still pictures draw together on the stage until the model is ready.
 
 **The camera moves out before the parts do.**
 When an object comes apart, the camera settles in 0.25 seconds and the parts take longer, so none of them leaves the canvas on the way.
@@ -75,7 +76,7 @@ Styles in attributes are allowed, because the tints, tiles and labels set them.
 
 **Draw on demand.**
 The loop stops when every spring is at rest.
-The eight objects that open in Motion keep it running until they are paused or scrolled out of view.
+The 24 objects that open in Motion keep it running until they are paused or scrolled out of view.
 Shadows are redrawn only when the object changes shape, not when the camera moves.
 
 **One mesh per group of pieces that move together.**
@@ -94,6 +95,6 @@ Nothing here needs WebGPU, and WebGL reaches more devices.
 
 - Without JavaScript, the page shows the picture and all the text, sources included.
 - Without WebGL, or if the 3D code fails to load, the same text stays, with a still picture and a short explanation.
-- While the model is loading, the still picture is on the stage.
+- While the model is loading, two still pictures draw together on the stage, and the model takes over from them.
 - If the browser takes the graphics context away, the stage rebuilds its lighting when the context returns. After three seconds without it, the page shows the still picture and suggests a reload.
 - Leaving a page disposes of the geometry, materials, environment and shadow maps, and the renderer.

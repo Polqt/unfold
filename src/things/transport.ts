@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
-  around, at, ball, block, board, box, circle, disc, facing, group, holed, lathe, lying, many, OPEN, type Point, part as p,panel, 
-  pipe, plate, poly, ring, rod, soft, type Thing, turn, wire,
+  around, at, ball, block, board, box, circle, disc, facing, group, holed, lathe, lying, many, OPEN,
+  type Point, part as p, panel, pipe, plate, poly, ring, rod, soft, spin, type Thing, turn, wire, Y,
+  Z,
 } from './kit';
 
 const category = 'Transportation';
@@ -32,6 +33,14 @@ export default [
     slug: 'bicycle-wheel', title: 'Bicycle wheel', category, article: 'Bicycle wheel', tint: 'sky', axis: 'z', view: [-46, 14],
     summary: 'The hub does not stand on the lower spokes. It works because every one is pulled tight.',
     what: 'A wheel made for a bicycle, most commonly with wire spokes, which fits into the frame or fork and carries the tyre.',
+    motion: {
+      title: 'Roll',
+      text: 'The axle is bolted to the frame and stays still. The hub turns round it on bearings, and takes the spokes, the rim and the tyre with it.',
+      move: (part, t) => {
+        for (const id of ['hub', 'spokes', 'rim', 'inner-tube', 'tyre']) spin(part(id), Z, -t * 1.6);
+        return 'Everything turns except the axle.';
+      },
+    },
     parts: [
       p('Quick release', 'steel', 'Clamps the wheel into the fork.', () => at(facing(group(disc(0.03, -0.5, 0.45), disc(0.09, -0.5, -0.4), at(turn(box(0.5, 0.05, 0.1, 0.22, 0, 0, undefined, 0.02), 0, 0, -0.15), 0, -0.48, 0))), 0, 0, 0)),
       p('Axle', 'steel', 'Stays still while everything else goes round it.', () => facing(disc(0.05, -0.36, 0.36))),
@@ -161,6 +170,16 @@ export default [
     slug: 'helicopter', title: 'Helicopter', category: space, article: 'Helicopter', tint: 'tomato', axis: 'y', view: [32, 16],
     summary: 'Its wings go round, so that the rest of it can stay where it is.',
     what: 'An aircraft lifted and pushed by spinning rotors. It can take off straight up, hover, and fly in any direction.',
+    motion: {
+      title: 'Fly',
+      text: 'The main rotor pushes air down to lift the helicopter. Turning it also twists the body the other way, and the small rotor on the tail pushes back against that. Real blades turn much faster.',
+      move: (part, t) => {
+        spin(part('main-rotor'), Y, t * 4);
+        spin(part('mast-and-swashplate'), Y, t * 4);
+        spin(part('tail-rotor'), Z, t * 7);
+        return 'The tail rotor keeps the body from spinning.';
+      },
+    },
     parts: [
       p('Skids', 'black', 'Tubes to land on.', () => group(...[-1, 1].map((z) => group(wire([[-0.75, -0.75, 0.42 * z], [0.75, -0.75, 0.42 * z], [1.0, -0.66, 0.42 * z]], 0.035), ...[-0.4, 0.45].map((x) => rod([x, -0.75, 0.42 * z], [x, -0.4, 0.22 * z], 0.028)))))),
       p('Seats', 'orange', 'For the pilot and a passenger, facing the controls.', () => group(...[-1, 1].map((z) => group(box(0.34, 0.08, 0.26, 0.32, -0.2, 0.17 * z), at(turn(block(0.08, 0.42, 0.26), 0, 0, 0.15), 0.13, 0.0, 0.17 * z))), box(0.16, 0.26, 0.5, 0.74, -0.18, 0, 'black')), { to: [1.7, 0.2, 0] }),
@@ -207,6 +226,14 @@ export default [
     slug: 'quadcopter', title: 'Quadcopter', category: space, article: 'Quadcopter', tint: 'pink', axis: 'y', view: [30, 28],
     summary: 'No rudder, no flaps. It steers only by changing the speed of four motors.',
     what: 'A kind of helicopter with four rotors. The design stayed a curiosity until the modern unmanned drone arrived.',
+    motion: {
+      title: 'Fly',
+      text: 'Neighbouring propellers turn opposite ways. Their twists on the body cancel, so it does not need a tail rotor. Real propellers turn much faster.',
+      move: (part, t) => {
+        part('propellers').children.forEach((o, i) => { spin(o, Y, (i % 2 ? -5 : 5) * t); });
+        return 'Two turn one way, two turn the other.';
+      },
+    },
     parts: (() => {
       const four = (make: (i: number) => THREE.Object3D) => group(...[0, 1, 2, 3].map((i) => at(make(i), 1.25 * Math.cos(i * H + 0.78), 0, 1.25 * Math.sin(i * H + 0.78))));
       return [

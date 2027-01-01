@@ -1,6 +1,7 @@
 import {
-  around, at, ball, block, board, box, disc, facing, group, holed, lathe, lying, many, OPEN, part as p,panel, 
-  pipe, plate, poly, ring, rod, shell, soft, type Thing, turn, wire,
+  around, at, ball, block, board, box, circle, disc, facing, group, holed, lathe, lying, many, OPEN,
+  part as p, panel, pipe, plate, poly, ring, rod, shell, soft, spin, type Thing, turn, wire, X, Y,
+  Z,
 } from './kit';
 
 const category = 'Physics';
@@ -46,10 +47,24 @@ export default [
     slug: 'newtons-cradle', title: "Newton's cradle", category, article: "Newton's cradle", tint: 'sky', axis: 'y', view: [28, 14],
     summary: 'Lift one ball and let go. One ball swings out on the far side, and the rest barely move.',
     what: 'A device that shows the conservation of momentum and of energy with swinging spheres.',
+    motion: {
+      title: 'Swing', room: 0.3,
+      text: 'The ball on the end swings down and stops dead. The push runs through the three in the middle, and the one on the far side swings out just as high.',
+      move: (part, t, amount) => {
+        // Out and back takes one half of the swing, then it is the turn of the other end.
+        const swing = 0.6 * amount * Math.sin((t % 0.6) * (Math.PI / 0.6));
+        const right = t % 1.2 < 0.6;
+        for (const id of ['balls', 'threads']) {
+          spin(part(id).children[0], Z, right ? 0 : -swing, [-0.882, 1.14, 0]);
+          spin(part(id).children[4], Z, right ? swing : 0, [0.882, 1.14, 0]);
+        }
+        return 'One ball in, one ball out.';
+      },
+    },
     parts: [
       p('Base', 'wood-dark', 'Keeps the frame still, so the swing goes into the balls.', () => box(2.8, 0.16, 1.5, 0, -1.2, 0, undefined, 0.05)),
-      p('Balls', 'steel', 'Each one passes the push on to the next. Steel gives nearly all of it back.', () => many(5, (i) => at(ball(0.22), (i - 2) * 0.441, -0.5, 0)), { count: 5 }),
-      p('Threads', 'white', 'Two to a ball, in a V, so each ball can only swing in one line.', () => many(10, (i) => { const x = (Math.floor(i / 2) - 2) * 0.441; const z = i % 2 ? 1 : -1; return rod([x, -0.28, z * 0.03], [x, 1.14, z * 0.58], 0.008); }), { count: 10 }),
+      p('Balls', 'steel', 'Each one passes the push on to the next. Steel gives nearly all of it back.', () => group(...[-2, -1, 0, 1, 2].map((i) => at(ball(0.22), i * 0.441, -0.5, 0))), { count: 5 }),
+      p('Threads', 'white', 'Two to a ball, in a V, so each ball can only swing in one line.', () => group(...[-2, -1, 0, 1, 2].map((i) => many(2, (k) => rod([i * 0.441, -0.28, k ? 0.03 : -0.03], [i * 0.441, 1.14, k ? 0.58 : -0.58], 0.008)))), { count: 10 }),
       p('Frame', 'steel', 'Two rails that hold the threads level.', () => many(2, (i) => { const z = i ? 0.62 : -0.62; return wire([[-1.25, -1.11, z], [-1.25, 1.0, z], [-1.22, 1.12, z], [-1.1, 1.17, z], [1.1, 1.17, z], [1.22, 1.12, z], [1.25, 1.0, z], [1.25, -1.11, z]], 0.035); })),
     ],
   },
@@ -57,10 +72,19 @@ export default [
     slug: 'gyroscope', title: 'Gyroscope', category, article: 'Gyroscope', tint: 'lilac', axis: 'z', view: [-36, 18],
     summary: 'Tilt the frame any way you like. The spinning wheel keeps pointing where it was.',
     what: 'A spinning wheel used to measure or keep a direction. Its rings, called gimbals, let the axis take any position.',
+    motion: {
+      title: 'Spin', room: 0.2,
+      text: 'The outer ring is tilted back and forth. The spinning wheel resists being turned, so it stays level, and the pivots between the rings let it.',
+      move: (part, t, amount) => {
+        spin(part('outer-gimbal'), X, 0.7 * amount * Math.sin(t * 2.1));
+        spin(part('rotor'), Y, t * 4);
+        return 'The outer ring tilts. The wheel stays level.';
+      },
+    },
     parts: [
       p('Outer gimbal', 'blue', 'Turns inside the stand, on its own pivots.', () => group(facing(ring(1.32, 0.06)), rod([0, 1.38, 0], [0, 1.62, 0], 0.05), rod([0, -1.38, 0], [0, -1.62, 0], 0.05))),
       p('Inner gimbal', 'red', 'Turns inside the outer ring, at right angles to it.', () => group(facing(ring(1.08, 0.05)), rod([1.13, 0, 0], [1.25, 0, 0], 0.04), rod([-1.13, 0, 0], [-1.25, 0, 0], 0.04))),
-      p('Rotor', 'brass', 'The heavy wheel. While it spins, its axis resists being turned.', () => turn(group(pipe(0.82, 0.55, -0.16, 0.16), pipe(0.55, 0.14, -0.05, 0.05), pipe(0.14, 0.05, -0.2, 0.2)), 0, 0, 0)),
+      p('Rotor', 'brass', 'The heavy wheel. While it spins, its axis resists being turned.', () => turn(group(pipe(0.82, 0.55, -0.16, 0.16), turn(board(holed(circle(0.55), circle(0.14), ...Array.from({ length: 6 }, (_, i) => circle(0.12, 0.35 * Math.cos((i * TAU) / 6), 0.35 * Math.sin((i * TAU) / 6)))), -0.05, 0.05), Math.PI / 2), pipe(0.14, 0.05, -0.2, 0.2)), 0, 0, 0)),
       p('Axle', 'steel', 'The line that the wheel spins about.', () => rod([0, -1.02, 0], [0, 1.02, 0], 0.045)),
     ],
   },

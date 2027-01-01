@@ -1,7 +1,9 @@
 # Verification
 
-Checked on 2026-12-30 on one Windows desktop, on a local production build and then on https://unfold-world.pages.dev, deployed from commit `f43dde4`.
+Checked on 2026-12-30 on one Windows desktop, on a local production build.
+The motion on the home page, the puzzle and the sixteen light models that move are newer than the deployed commit, `a749e11`, so they were checked on the local build only.
 
+An earlier commit, `f43dde4`, was also checked on https://unfold-world.pages.dev.
 Against production the browser journeys passed 247 of 248.
 The one failure was the link check, which fetched 258 pages one by one and ran out of its 30 seconds.
 No link was broken: every page in the sitemap answered 200.
@@ -13,15 +15,13 @@ The test now fetches eight pages at a time, and passed 3 times out of 3 against 
 | --- | --- | --- |
 | Lint | `bun run lint` | Pass |
 | Types | `bun run check` | Pass, 0 errors |
-| Unit tests | `bun run test` | 274 of 274 |
+| Unit tests | `bun run test` | 277 of 277 |
 | Text, sources and geometry agree | `bun run validate` | 9 exhibits and 246 light models valid |
 | Production build | `bun run build` | 259 pages |
-| Browser journeys, Chromium | `bun run e2e` | 244 of 244 |
-| Browser journeys, Firefox and WebKit | `bun run e2e` | 8 of 8 |
+| Browser journeys, Chromium | `bun run e2e` | 248 of 248 |
+| Browser journeys, Firefox and WebKit | `bun run e2e` | 10 of 10 |
 
-The start by itself, described below, is newer than the deployed commit, so it was checked on the local build only.
-
-On GitHub Actions, [run 52664700047](https://github.com/Polqt/unfold/actions/runs/52664700047) passed every check for commit `547bd8e`, the one that is live.
+On GitHub Actions, [run 52672317328](https://github.com/Polqt/unfold/actions/runs/52672317328) passed every check for commit `a749e11`, the one that is live.
 
 The journeys cover:
 
@@ -31,7 +31,9 @@ The journeys cover:
 - the parts of one long object, the katana, staying inside the canvas while the camera moves
 - mode changes in any order, and isolating a part
 - the construction sequence
-- objects that move starting by themselves, and stopping where nobody sees them
+- objects that move starting by themselves, and stopping where nobody sees them, for an in-depth exhibit and for a light model
+- putting an object back together by hand and with help
+- the box on the home page: packing another one, and poking it
 - links that open an exact view, including links with nonsense in them
 - the sitemap, the content security policy and every internal link
 - keyboard-only use and reduced motion
@@ -39,9 +41,11 @@ The journeys cover:
 - the layout of 17 pages at eight sizes from 320 to 1920 pixels wide, including a phone held sideways
 - automated accessibility rules (axe) on 28 page states
 
-Firefox and WebKit run the four main journeys.
+Firefox and WebKit run the five main journeys.
 Chromium runs all of them.
-Of the 252 tests, 136 are the layout checks: 17 pages at 8 sizes each.
+In the full run 247 of the 248 Chromium journeys passed.
+The other one, a light model that moves, looked for a button in the wrong mode; the test was corrected and then passed 10 times out of 10.
+Of the 258 tests, 136 are the layout checks: 17 pages at 8 sizes each.
 The light models share one page template, so the layout checks at eight sizes take a few of them and not all 246.
 
 ## Failures found on the way
@@ -96,6 +100,38 @@ Median of seven loads each at 1440 by 900, old build against new, taken in turn 
 | Beating | after a click | from the first frame |
 
 The longest gap between two frames while it opens is 33 ms in both.
+
+### The page froze as an object opened
+
+On a first visit the whole page stood still for a moment just before or after the model appeared.
+There were two causes.
+The shaders that draw the reflected room were built one after another, each one holding the page.
+Now they are built side by side with the others before anything is drawn.
+Then the Windows graphics driver goes on compiling for about 200 ms after it reports that it is done, and a draw in that time holds the page until it ends.
+Now the first frame waits those 200 ms, and the page keeps moving.
+
+The longest frame around the opening, in a fresh browser on Intel UHD graphics with Direct3D 11, on 2026-12-31:
+
+| Page | Before (production) | After (local build) |
+| --- | ---: | ---: |
+| Human heart, 3 runs each | 195 to 208 ms | 63 to 77 ms |
+| Hamburger, 3 runs each | 194 to 208 ms | 62 to 63 ms |
+| Home, scrolling to the model, 4 runs each | 409 to 569 ms | 125 to 257 ms |
+
+What remains on the home page is mostly the engine starting and the model being built.
+On a repeat visit the pause is still 200 ms, because WebGL has no signal for when the driver is really done.
+
+### Nothing stands still while an object opens, on 2026-12-31
+
+A model takes about a second to build, and the picture shown in the meantime stood still.
+Two pictures now draw together from the first frame, and the model takes over from them.
+They are CSS animations of transform and opacity, so building the model does not hold them up.
+Hovering or pressing a link in Chrome and Edge also starts the next page early. Safari and Firefox ignore that hint.
+
+Filmed from a click on the heart's card, on a desktop screen, one run: the longest time without a new picture was 167 ms, at the moment the model took over.
+Before, the picture did not visibly change from about 0.35 s to 1.45 s after the click.
+The model itself is still ready about 1.2 s after the click.
+People who ask for reduced motion get the still picture as before.
 
 ### Parts left the canvas while coming apart
 
@@ -160,7 +196,28 @@ No assertion or time limit was changed.
 One local Firefox run of the main journey timed out while a game was using the same GPU.
 It has not happened again, and the cause was not confirmed.
 
+### The home page painted later than before
+
+The box on the home page falls into place, and it first did so while fading in.
+A browser counts an invisible element as not painted, so the largest paint on the slowed phone profile went from 332-396 ms to 524-600 ms.
+The box now falls without the fade, and the largest paint is 236-332 ms again.
+
 ## Performance
+
+### The home page, on 2026-12-30
+
+Three loads each of the local build in Chromium with a window, on a 144 Hz screen.
+The phone row is the same computer with a 390 by 844 screen and the CPU slowed 4 times.
+
+| Screen | p95 frame, opening | p95 frame, scrolling | Largest paint | Layout shift | Files |
+| --- | --- | --- | --- | --- | --- |
+| 1440 by 800 | 7.3 to 7.7 ms | 7.7 to 13.8 ms | 104 to 292 ms | 0.0014 | 2697 kB |
+| phone, slowed | 7.1 to 13.8 ms | 20.9 ms | 236 to 332 ms | 0.0035, once 0.10 | 1646 kB |
+
+The live version, without the new motion, scrolls at the same 20.7 to 20.8 ms on the slowed profile.
+In both versions one frame takes 0.4 to 0.8 s there while scrolling, when the model on the page starts.
+The layout shift of 0.10 came once, and not in 10 more loads of the local build, three of them with the fonts, pictures or scripts held back.
+Its cause is not known.
 
 ### In production, on 2026-12-30
 

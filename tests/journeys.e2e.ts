@@ -256,6 +256,62 @@ test('an object that moves starts by itself, unless the link says otherwise @smo
   }
 });
 
+test('a light model moves too, and rests when it is paused', async ({ page }) => {
+  await page.goto('/objects/bicycle-wheel');
+  await expect(button(page, 'Pause')).toBeVisible();
+  await expect(button(page, 'Motion')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => document.querySelector('canvas')?.stage?.idle)).toBe(false);
+  await calm(page);
+  await button(page, 'Unfold').click();
+  await button(page, 'Take apart').click();
+  await expect.poll(() => exploded(page)).toBe(1);
+});
+
+test('an object can be put back together by hand, or with help @smoke', async ({ page }) => {
+  await page.goto('/objects/metronome');
+  await calm(page);
+  await button(page, 'Puzzle').click();
+  await rest(page);
+  await expect(page).toHaveURL(/\?view=puzzle$/);
+  const pieces = await page.evaluate(() => document.querySelector('canvas')!.stage.pieces.length);
+  const tally = page.locator('.tally');
+  await expect(tally).toContainText(`0 of ${pieces} in place`);
+
+  /** Drags the first loose piece that can be reached a part of the way to its outline. */
+  const drag = async (share: number) => {
+    const way = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas')!;
+      const stage = canvas.stage as any; // Where a piece is on the screen is its own affair.
+      const { left, top } = canvas.getBoundingClientRect();
+      const at = ({ x, y }: { x: number; y: number }) => ({ x: x + left, y: y + top });
+      const piece = stage.pieces.find((p: any) => {
+        const { x, y } = at(stage.onScreen(p, true));
+        return !p.placed && stage.under(x, y)[0] === p.id;
+      })!;
+      return { from: at(stage.onScreen(piece, true)), to: at(stage.onScreen(piece, false)) };
+    });
+    const { from, to } = way;
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + (to.x - from.x) * share, from.y + (to.y - from.y) * share, { steps: 8 });
+    await page.waitForTimeout(150); // Held still, so that it is not thrown.
+    await page.mouse.up();
+    await rest(page);
+  };
+  await drag(0.3);
+  await expect(tally).toContainText(`0 of ${pieces} in place`);
+  await drag(1);
+  await expect(tally).toContainText(`1 of ${pieces} in place`);
+
+  for (let i = 1; i < pieces; i++) await button(page, 'Place one').click();
+  await expect(tally).toHaveText('Back together.');
+  await button(page, 'Play again').click();
+  await expect(tally).toContainText(`0 of ${pieces} in place`);
+  await button(page, 'Unfold').click();
+  await rest(page);
+  expect(await exploded(page)).toBe(0);
+});
+
 test('running an object never makes the graphics card wait', async ({ page }) => {
   // Building a shader on the click, or writing over a buffer that is still being drawn, holds the picture still.
   await page.addInitScript(() => {
@@ -442,6 +498,8 @@ test('things on the bench can be dragged, thrown and nudged, and still open', as
   );
   const thing = mat.getByRole('link').first();
   const place = () => thing.evaluate((e) => [e.getBoundingClientRect().x, e.getBoundingClientRect().y]);
+  // It is tossed onto the mat first.
+  await mat.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
   const [x, y] = await place();
   const box = (await thing.boundingBox())!;
   const [px, py] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -489,6 +547,47 @@ test('another box holds other things', async ({ page }) => {
   await button(page, 'Pack another box').click();
   await expect.poll(async () => (await inside()).some((h) => before.includes(h))).toBe(false);
   expect((await inside()).length).toBe(8);
+});
+
+test('things in the box come apart by themselves, and again when it is poked', async ({ page }) => {
+  await page.goto('/');
+  const parted = () =>
+    page
+      .locator('.hero[data-boxes] .open')
+      .evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== '0').length);
+  await expect.poll(parted, { intervals: [50] }).toBeGreaterThan(0);
+  await expect.poll(parted).toBe(0);
+  const box = (await page.locator('.hero .card').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.8);
+  await expect.poll(parted, { intervals: [50] }).toBeGreaterThan(0);
+  await expect.poll(parted).toBe(0);
+  // They come apart in place: it is still the home page.
+  expect(new URL(page.url()).pathname).toBe('/');
+});
+
+test('the home page moves once as it is read, and ends up right', async ({ page }) => {
+  await page.goto('/');
+  const total = page.locator('.total dd');
+  const sum = await total.textContent();
+  // The exhibit waits in one piece until it can be seen.
+  const stage = page.locator('.hero canvas');
+  await stage.evaluate((e) =>
+    scrollTo({ top: e.getBoundingClientRect().top - innerHeight * 1.3, behavior: 'instant' }),
+  );
+  await rest(page);
+  expect(await exploded(page)).toBe(0);
+  await stage.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect.poll(() => exploded(page)).toBeCloseTo(0.62, 2);
+  // Near the top of the window, the receipt has come all the way out of its slot.
+  const first = await total.evaluate(
+    (e) =>
+      new Promise<string | null>((done) => {
+        new MutationObserver(() => done(e.textContent)).observe(e, { childList: true });
+        e.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }),
+  );
+  expect(first).toBe('0');
+  await expect(total).toHaveText(sum!);
 });
 
 test('works from the keyboard alone', async ({ page }) => {
@@ -730,8 +829,15 @@ test('the letters turn to a mouse, and hold still for reduced motion', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await face();
   expect(await letter.evaluate((el) => el.style.transform)).toBe('');
+  // A thing under the pointer may still fade to its opened picture; nothing may move.
   expect(
-    await page.evaluate(() => document.querySelector('.hero')!.getAnimations({ subtree: true }).length),
+    await page.evaluate(
+      () =>
+        document
+          .querySelector('.hero')!
+          .getAnimations({ subtree: true })
+          .filter((a) => (a as CSSTransition).transitionProperty !== 'opacity').length,
+    ),
   ).toBe(0);
 });
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
-  around, at, ball, block, board, box, circle, coil, disc, facing, gear, group, holed, lathe, lying, many, ngon, OPEN, type Point, part as p,panel, 
-  pipe, plate, poly, ring, rod, soft, type Thing, turn, wire,
+  around, at, ball, block, board, box, circle, coil, disc, facing, gear, group, holed, lathe, lying,
+  many, ngon, OPEN, type Point, part as p, panel, pipe, plate, poly, ring, rod, soft, spin,
+  type Thing, turn, wire, Z,
 } from './kit';
 
 const category = 'Carpentry and Tools';
@@ -42,6 +43,15 @@ export default [
     slug: 'ball-bearing', title: 'Ball bearing', category: mech, article: 'Ball bearing', tint: 'mint', axis: 'z', view: [-44, 16],
     summary: 'Sliding is hard work. Rolling is almost free.',
     what: 'A bearing that uses balls to keep two rings apart. It cuts the friction of a turning shaft and supports its load.',
+    motion: {
+      title: 'Turn', show: ['outer-ring', 'balls', 'cage', 'inner-ring'],
+      text: 'The outer ring is held still and the inner one turns. The balls roll between them, so they travel round at less than half the speed, and the cage goes with them.',
+      move: (part, t) => {
+        spin(part('inner-ring'), Z, t * 2.4);
+        for (const id of ['balls', 'cage']) spin(part(id), Z, t * 2.4 * 0.38);
+        return 'The balls roll. Nothing has to slide.';
+      },
+    },
     parts: [
       p('Outer ring', 'steel', 'Sits still in the machine. Its groove guides the balls.', () => facing(lathe(race(1.12, 1.4, 0.95, false), undefined, OPEN, 80))),
       p('Balls', 'aluminium', 'Roll between the rings, so that nothing has to slide.', () => facing(around(10, () => at(ball(0.235), 0.95, 0, 0))), { count: 10 }),
@@ -54,6 +64,18 @@ export default [
     slug: 'planetary-gears', title: 'Planetary gears', category: mech, article: 'Epicyclic gearing', tint: 'pink', axis: 'z', view: [-44, 18],
     summary: 'Hold one part still, and the other two swap speed for strength.',
     what: 'A set of gears in which the middles of some, the planets, travel round the middle of another, the sun.',
+    motion: {
+      title: 'Turn',
+      text: 'The ring is held still and the sun gear turns. The planets roll round inside the ring and pull the carrier with them. The sun has 14 teeth and the ring has 42, so the carrier turns four times slower.',
+      move: (part, t) => {
+        const sun = t * 2;
+        for (const id of ['sun-gear', 'sun-shaft']) spin(part(id), Z, sun);
+        for (const id of ['carrier', 'planet-gears']) spin(part(id), Z, sun / 4);
+        // Seen from the carrier, a planet turns against the sun, tooth for tooth.
+        for (const planet of part('planet-gears').children) spin(planet, Z, (-sun * 3) / 4);
+        return 'Four turns of the sun gear turn the carrier once.';
+      },
+    },
     parts: [
       p('Carrier', 'blue', 'Holds the planets together and goes round with them.', () => group(board(holed(circle(0.98), circle(0.16)), -0.42, -0.28, undefined, 0.02), ...[0, 1, 2].map((i) => at(facing(disc(0.09, -0.3, 0.32, 'steel')), 0.82 * Math.cos(i * 2.094 + H), 0.82 * Math.sin(i * 2.094 + H), 0)))),
       p('Ring gear', 'orange', 'Teeth on the inside, wrapped around all the others.', () => board(holed(circle(1.6), gear(42, 1.24, 0.11)), -0.2, 0.2, undefined, 0.02)),

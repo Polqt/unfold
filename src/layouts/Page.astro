@@ -1,7 +1,7 @@
 ---
 import Word from '../components/Word.astro';
 import '../styles/global.css';
-import { SCRIPT, STYLE } from './inline.js';
+import { RULES, SCRIPT, STYLE } from './inline.js';
 
 interface Props {
   title: string;
@@ -39,6 +39,7 @@ const canonical = new URL(here === '/index' ? '/' : here, Astro.site);
     <!-- Inline: when this waits for a stylesheet, Chrome often gives up on the transition. -->
     <style is:inline set:html={STYLE} />
     <script is:inline set:html={SCRIPT} />
+    <script is:inline type="speculationrules" set:html={RULES} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

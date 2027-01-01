@@ -294,13 +294,55 @@ export interface Thing {
   /** Azimuth and elevation of the camera, in degrees. */
   view?: [number, number];
   parts: Piece[];
+  /** How it moves, for the few that do. */
+  motion?: {
+    title: string;
+    text: string;
+    /** Parts kept solid while it moves. Left out, all of them. */
+    show?: string[];
+    /** Space around the object that moving parts swing out into. */
+    room?: number;
+    /** Poses the parts for a moment in seconds, and says what is happening. `amount` is 0 at rest. */
+    move: (part: (id: string) => THREE.Object3D, phase: number, amount: number) => string;
+  };
+}
+
+export const X = new THREE.Vector3(1, 0, 0);
+export const Y = new THREE.Vector3(0, 1, 0);
+export const Z = new THREE.Vector3(0, 0, 1);
+
+/** Turns something from the way it was made, about a line through `pivot`, or through its own origin. */
+export function spin(o: THREE.Object3D, axis: THREE.Vector3, angle: number, pivot?: Vec3) {
+  o.userData.rest ??= { position: o.position.clone(), quaternion: o.quaternion.clone() };
+  const { position, quaternion } = o.userData.rest;
+  o.quaternion.setFromAxisAngle(axis, angle);
+  o.position.copy(position);
+  if (pivot) {
+    const centre = new THREE.Vector3(...pivot);
+    o.position.sub(centre).applyQuaternion(o.quaternion).add(centre);
+  }
+  o.quaternion.multiply(quaternion);
+  return o;
 }
 
 export const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-export const model = (thing: Thing): ExhibitModel => ({
-  parts: Object.fromEntries(thing.parts.map((p) => [slugOf(p.name), p.make()])),
-});
+export function model({ parts: pieces, motion }: Thing): ExhibitModel {
+  const parts = Object.fromEntries(pieces.map((p) => [slugOf(p.name), p.make()]));
+  if (!motion) return { parts };
+  const frame = new THREE.Box3();
+  for (const o of Object.values(parts)) frame.expandByObject(o);
+  return {
+    parts,
+    motion: {
+      show: motion.show ?? Object.keys(parts),
+      frame: frame.expandByScalar(motion.room ?? 0),
+      extras: new THREE.Group(),
+      // The stage moves the group round each part, so the motion turns what is inside it.
+      tick: (phase, nodes, amount) => motion.move((id) => nodes[id].children[0], phase, amount),
+    },
+  };
+}
 
 /** A lathe profile with its corners rounded off: the curve runs through every point given. */
 export const soft = (points: Point[], steps = 40): Point[] =>

@@ -87,7 +87,12 @@ export function expand(thing: Thing, group: string): Shown {
     summary: thing.summary,
     fidelity:
       'A light model, drawn to show what the parts are and the order they go together in. Shapes and proportions are approximate, and real examples vary.',
-    modes: ['unfold', 'cutaway'],
+    modes: thing.motion ? ['unfold', 'cutaway', 'motion'] : ['unfold', 'cutaway'],
+    motion: thing.motion && {
+      title: thing.motion.title,
+      control: 'Speed',
+      text: thing.motion.text,
+    },
     cutaway: cut(whole, axis, azimuth),
     view: { azimuth, elevation, portrait: axis === 'x' ? 'upright' : 'same', ground: round(whole.min)[1] },
     steps: [],

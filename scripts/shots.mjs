@@ -14,6 +14,7 @@ const shots = {
   'd-house': 'objects/timber-frame-house',
   'd-motion': 'objects/turbofan-engine?view=motion&at=0.5',
   'd-motor': 'objects/brushed-dc-motor?apart=1#windings',
+  'd-puzzle': 'objects/metronome?view=puzzle',
   'd-pen': 'objects/ballpoint-pen?view=flat&at=1&apart=1',
   'm-explore': '',
   'm-eye': 'objects/human-eye?apart=1',

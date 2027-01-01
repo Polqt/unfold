@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import * as THREE from 'three';
 import type { ExhibitModel } from '../src/engine/geometry';
 import { type Exhibit, exhibitSchema } from '../src/exhibits/schema';
 import { things } from '../src/things';
@@ -76,6 +77,23 @@ for (const thing of things) {
   if (Object.keys(model.parts).length !== thing.parts.length) fail('part names must be unique');
   if (thing.parts.length < 3) fail('fewer than three parts');
   heaviest = Math.max(heaviest, checkModel(thing.slug, model, 150_000, fail));
+  if (model.motion) {
+    const { show, tick } = model.motion;
+    for (const id of show) if (!model.parts[id]) fail(`motion shows unknown part "${id}"`);
+    // The stage puts each part in a group of its own.
+    const nodes = Object.fromEntries(
+      Object.entries(model.parts).map(([id, part]) => [id, new THREE.Group().add(part)]),
+    );
+    for (const phase of [0, 0.4, 1.7, 60]) {
+      if (!tick(phase, nodes, 1)) fail('motion says nothing');
+      for (const [id, node] of Object.entries(nodes)) {
+        const box = new THREE.Box3().setFromObject(node);
+        if (!Number.isFinite(box.min.length() + box.max.length()) || box.isEmpty()) {
+          fail(`"${id}" is lost while moving`);
+        }
+      }
+    }
+  }
   if (JSON.stringify(thing).includes('TODO')) fail('still has a TODO');
 }
 console.log(

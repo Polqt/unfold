@@ -19,6 +19,9 @@ const lines: [string, string | number][] = [
   ['Screws left over', 0],
 ];
 
+/** They look out from behind the last button. */
+const peers = ['pineapple', 'igloo', 'teapot', 'globe', 'toaster'];
+
 /** Every one of the nine full exhibits is in here, among the light ones. */
 const [one, two, three] = [
   [
@@ -108,6 +111,9 @@ const [one, two, three] = [
     <div class="tape" aria-hidden="true">
       <p>{objects.slice(0, 34).map((o) => o.title).join(' + ')}</p>
     </div>
+    <div class="peers" aria-hidden="true">
+      {peers.map((slug, i) => <img src={`/thumbs/small/${slug}.webp`} alt="" width="480" height="360" loading="lazy" style={`--i:${i - 2}`} />)}
+    </div>
     <a class="pill" id="any" href="/collections" data-slugs={objects.map((o) => o.slug).join(' ')}>Surprise me</a>
   </section>
 </Page>
@@ -116,6 +122,29 @@ const [one, two, three] = [
   const any = document.querySelector<HTMLAnchorElement>('#any');
   const slugs = any?.dataset.slugs?.split(' ') ?? [];
   if (any) any.href = `/objects/${slugs[Math.floor(Math.random() * slugs.length)]}`;
+
+  // The receipt adds up while you watch. The sum itself is in the page from the start.
+  const total = document.querySelector<HTMLElement>('.total dd');
+  if (total && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const sum = total.textContent ?? '';
+    const parts = Number(sum.replace(/\D/g, ''));
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        let start = 0;
+        const add = (time: number) => {
+          start ||= time;
+          const left = (1 - Math.min(1, (time - start) / 1100)) ** 4;
+          total.textContent = left ? Math.round(parts * (1 - left)).toLocaleString('en') : sum;
+          if (left) requestAnimationFrame(add);
+        };
+        requestAnimationFrame(add);
+      },
+      { threshold: 0.9 },
+    );
+    seen.observe(total);
+  }
 </script>
 
 <style>
@@ -247,10 +276,32 @@ const [one, two, three] = [
   .tape p {
     width: max-content;
   }
+  /* A few objects look out from behind the button. */
+  .peers {
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(var(--s6), 5vw, 5rem);
+    pointer-events: none;
+  }
+  .peers img {
+    width: clamp(5rem, 14vw, 11rem);
+    height: auto;
+    margin-inline: -0.75rem;
+    rotate: calc(var(--i) * 9deg);
+    translate: 0 calc(var(--i) * var(--i) * 0.6rem);
+    transition: transform var(--long) var(--ease-out) calc((var(--i) + 2) * 30ms);
+  }
+  .end .pill {
+    position: relative;
+    margin-top: calc(var(--s5) * -1);
+  }
 
   @media (hover: hover) and (pointer: fine) {
     .pill:hover {
       background: var(--loud-press);
+    }
+    .peers:has(+ .pill:hover) img {
+      transform: translateY(-12%);
     }
   }
   /* The page's own scrolling drives these, so nothing moves by itself and nothing needs a pause button. */
@@ -258,7 +309,8 @@ const [one, two, three] = [
     @supports (animation-timeline: view()) {
       .bar,
       .receipt,
-      .tape p {
+      .tape p,
+      .peers img {
         /* Longhands: the minifier folds a timeline into the shorthand, which browsers reject. */
         animation-timing-function: linear;
         animation-fill-mode: both;
@@ -276,6 +328,10 @@ const [one, two, three] = [
         animation-name: pull;
         animation-range: cover;
       }
+      .peers img {
+        animation-name: look;
+        animation-range: entry 20% cover 35%;
+      }
     }
   }
   @keyframes slide {
@@ -287,6 +343,13 @@ const [one, two, three] = [
   @keyframes print {
     from {
       translate: 0 -92%;
+    }
+  }
+  @keyframes look {
+    from {
+      translate: calc(var(--i) * -4rem) 80%;
+      rotate: 0deg;
+      opacity: 0;
     }
   }
   @keyframes pull {

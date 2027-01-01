@@ -1,6 +1,7 @@
 import {
-  around, at, ball, board, box, chance, circle, coil, disc, group, holed, lathe, lying, many, ngon, OPEN, type Point, 
-  part as p, panel,pipe, plate, poly, ring, rod, soft, type Thing, tub, turn, wire,
+  around, at, ball, board, box, chance, circle, coil, disc, group, holed, lathe, lying, many, ngon,
+  OPEN, type Point, part as p, panel, pipe, plate, poly, ring, rod, soft, spin, type Thing, tub,
+  turn, wire, Y,
 } from './kit';
 
 const category = 'Everyday Objects';
@@ -321,12 +322,24 @@ export default [
     slug: 'watch', title: 'Watch', category: 'Mechanical Engineering', article: 'Watch', tint: 'leaf', axis: 'y', view: [28, 36],
     summary: 'A clock that has to keep time on something that never stops moving.',
     what: 'A timepiece made to be worn or carried. It is built to keep a steady movement in spite of the motion of its wearer.',
+    motion: {
+      title: 'Tell the time',
+      text: 'The thin hand goes round 60 times while the minute hand goes round once. The hour hand is 12 times slower again. They are drawn faster than life here.',
+      move: (part, t) => {
+        const [hours, minutes, seconds] = part('hands').children;
+        const angle = -t * 1.2;
+        spin(seconds, Y, angle);
+        spin(minutes, Y, angle / 60);
+        spin(hours, Y, angle / 720);
+        return 'One turn of the thin hand is one minute.';
+      },
+    },
     parts: [
       p('Case back', 'steel', 'Closes the case and rests on the wrist.', () => disc(0.86, -0.06, 0.02, undefined, 0.9)),
       p('Movement', 'golden', 'The machine that counts time.', () => group(disc(0.78, 0.03, 0.1), ...([[0.3, 0.2, 0.26], [-0.32, 0.12, 0.32], [0.05, -0.38, 0.24], [-0.38, -0.38, 0.17]] as const).map(([x, z, r], i) => at(group(plate(ngon(24, r), 0.1, 0.16, i % 2 ? 'copper' : 'steel'), at(ball(0.045, 'red'), 0, 0.17, 0)), x, 0, z)))),
       p('Case and strap', 'black', 'Protects the movement and holds it on the wrist.', () => group(pipe(1.0, 0.88, -0.04, 0.34, 'steel'), ...[-1, 1].map((z) => at(plate(panel(0.95, 1.7, 0.16), 0, 0.09, 'black', 0.02), 0, 0.03, 1.72 * z)), ...[0, 1, 2, 3].map((i) => at(disc(0.05, 0.12, 0.135, 'white'), 0, 0, 1.6 + i * 0.22)), at(turn(disc(0.11, 0, 0.2, 'steel'), 0, 0, -H), 0.98, 0.15, 0)), { to: [0, 0.75, 0] }),
       p('Dial', 'white', 'The face, with a mark for every hour.', () => group(disc(0.87, 0.18, 0.22), around(12, () => box(0.14, 0.015, 0.045, 0.72, 0.226, 0, 'black', 0.005)))),
-      p('Hands', 'black', 'The short one counts hours, the long one minutes and the thin one seconds.', () => group(turn(box(0.42, 0.02, 0.07, 0.17, 0.25, 0), 0, 2.6, 0), turn(box(0.66, 0.02, 0.05, 0.27, 0.275, 0), 0, 0.5, 0), turn(box(0.8, 0.012, 0.02, 0.28, 0.3, 0, 'red', 0.005), 0, -1.2, 0), at(disc(0.05, 0.24, 0.32, 'red'), 0, 0, 0)), { count: 3 }),
+      p('Hands', 'black', 'The short one counts hours, the long one minutes and the thin one seconds.', () => group(turn(group(box(0.42, 0.02, 0.07, 0.17, 0.25, 0)), 0, 2.6, 0), turn(group(box(0.66, 0.02, 0.05, 0.27, 0.275, 0)), 0, 0.5, 0), turn(group(box(0.8, 0.012, 0.02, 0.28, 0.3, 0, 'red', 0.005)), 0, -1.2, 0), at(disc(0.05, 0.24, 0.32, 'red'), 0, 0, 0)), { count: 3 }),
       p('Crystal', 'glass', 'A clear cover that keeps out dust and water.', () => lathe([[0, 0.33], [0.88, 0.33], [0.88, 0.37], [0.5, 0.43], [0, 0.45]])),
     ],
   },

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Finish } from '../engine/finishes';
 import { mesh } from '../engine/geometry';
 import {
-  around, at, ball, board, box, chance, circle, disc, facing, gear, group, holed, lathe, lying, many, OPEN, type Point, part as p, panel,
-  pipe, plate, poly, ring, rod, shell, soft, type Thing, tub, turn, wire,
+  around, at, ball, board, box, chance, circle, disc, facing, gear, group, holed, lathe, lying,
+  many, OPEN, type Point, part as p, panel, pipe, plate, poly, ring, rod, shell, soft, spin,
+  type Thing, tub, turn, wire, Z,
 } from './kit';
 
 const music = 'Musical Instruments';
@@ -138,6 +139,14 @@ export default [
     slug: 'metronome', title: 'Metronome', category: music, article: 'Metronome', tint: 'sun', axis: 'z', view: [-38, 14],
     summary: 'The most patient music teacher in the world. It never speeds up.',
     what: 'A device that clicks at a steady interval, which the user sets in beats per minute.',
+    motion: {
+      title: 'Tick', show: ['case', 'clockwork', 'scale', 'pendulum', 'weight'],
+      text: 'The pendulum swings from side to side in even time. Slide the weight up the rod and it swings more slowly, slide it down and it swings faster.',
+      move: (part, t, amount) => {
+        for (const id of ['pendulum', 'weight']) spin(part(id), Z, 0.15 * amount * Math.sin(t * 4), [0, -0.72, 0]);
+        return 'Every swing takes the same time.';
+      },
+    },
     parts: (() => {
       const face = (k: number, inset = 0) => poly([[-0.85 * k, -1.3 + inset], [0.85 * k, -1.3 + inset], [0.36 * k, 1.3 - inset], [-0.36 * k, 1.3 - inset]]);
       return [

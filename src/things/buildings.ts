@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
-  around, at, ball, block, board, box, chance, circle, coil, disc, facing, group, holed, lathe, lying, many, ngon, OPEN, type Point, 
-  part as p, panel,pipe, plate, poly, ring, rod, soft, type Thing, turn, wire,
+  around, at, ball, block, board, box, chance, circle, coil, disc, facing, group, holed, lathe,
+  lying, many, ngon, OPEN, type Point, part as p, panel, pipe, plate, poly, ring, rod, soft, spin,
+  type Thing, turn, wire, X, Y, Z,
 } from './kit';
 
 const category = 'Architecture';
@@ -38,6 +39,15 @@ export default [
     slug: 'wind-turbine', title: 'Wind turbine', category: works, article: 'Wind turbine', tint: 'mint', axis: 'x', view: [-34, 12],
     summary: 'A fan, run backwards. The wind turns it, and it makes the electricity.',
     what: 'A device that turns the energy of moving air into electrical energy. Large ones often stand together in wind farms.',
+    motion: {
+      title: 'Turn',
+      show: ['blades', 'hub', 'main-shaft', 'gearbox', 'generator', 'yaw-drive', 'tower'],
+      text: 'The wind pushes the blades round, and they turn the main shaft. The gearbox makes the slow turn fast enough for the generator.',
+      move: (part, t) => {
+        for (const id of ['blades', 'hub', 'main-shaft']) spin(part(id), X, t);
+        return 'Blades, hub and main shaft turn as one.';
+      },
+    },
     parts: [
       p('Blades', 'white', 'Long wings. Air flowing over them pulls them round.', () => at(lying(around(3, () => { const m = plate(poly([[0.12, -0.07], [0.35, -0.16], [2.0, -0.035], [2.05, 0], [0.35, 0.09], [0.12, 0.07]]), -0.02, 0.02, undefined, 0.012); const v = m.geometry.getAttribute('position'); for (let i = 0; i < v.count; i++) { const t = 0.5 - v.getX(i) * 0.22; const [y, z] = [v.getY(i), v.getZ(i)]; v.setY(i, y * Math.cos(t) - z * Math.sin(t)); v.setZ(i, y * Math.sin(t) + z * Math.cos(t)); } m.geometry.computeVertexNormals(); return m; })), -0.95, 1.2, 0), { count: 3 }),
       p('Hub', 'red', 'Holds the blades, and turns them to suit the wind.', () => at(lying(group(lathe([[0, -0.32], [0.12, -0.27], [0.19, -0.1], [0.19, 0.12], [0, 0.12]]))), -0.92, 1.2, 0)),
@@ -53,6 +63,20 @@ export default [
     slug: 'windmill', title: 'Windmill', category, article: 'Windmill', tint: 'sun', axis: 'y', view: [38, 12],
     summary: 'The wind does the lifting, and two heavy stones do the rest.',
     what: 'A machine driven by the wind, which pushes on sails to grind grain. Windmills have been common in northern Europe since the late Middle Ages.',
+    motion: {
+      title: 'Grind',
+      show: ['sails', 'wind-shaft', 'upright-shaft', 'millstones', 'flour-sack'],
+      text: 'The sails turn the wind shaft. Its big wheel meets a smaller one on the upright shaft, so the turn is led down to the stones. Only the top stone moves.',
+      move: (part, t) => {
+        const sails = t * 0.9;
+        spin(part('sails'), Z, sails);
+        spin(part('wind-shaft'), Z, sails, [0, 1.2, 0]);
+        // 16 pegs drive 12.
+        spin(part('upright-shaft'), Y, (sails * 16) / 12);
+        spin(part('millstones').children[1], Y, (sails * 16) / 12);
+        return 'Three turns of the sails turn the top stone four times.';
+      },
+    },
     parts: [
       p('Flour sack', 'cream', 'Flour runs down a chute to the floor below.', () => at(lathe(soft([[0, -1.4], [0.24, -1.4], [0.27, -1.2], [0.2, -0.95], [0.08, -0.88], [0.14, -0.8], [0, -0.8]])), 0.15, 0, 0.1)),
       p('Millstones', 'stone', 'Grain goes in at the middle and leaves the edge as flour.', () => group(disc(0.4, -0.6, -0.49), pipe(0.4, 0.08, -0.46, -0.33))),

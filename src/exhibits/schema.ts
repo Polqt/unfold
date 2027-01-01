@@ -27,8 +27,8 @@ export const CATEGORIES = [
 ] as const;
 
 export const MODES = ['unfold', 'cutaway', 'motion', 'build'] as const;
-/** Every exhibit can also be seen as a drawing, so manifests do not list it. */
-export type Mode = (typeof MODES)[number] | 'flat';
+/** Every exhibit can also be seen as a drawing and put back together, so manifests do not list those. */
+export type Mode = (typeof MODES)[number] | 'flat' | 'puzzle';
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import svelte from '@astrojs/svelte';
 import { defineConfig } from 'astro/config';
-import { SCRIPT, STYLE } from './src/layouts/inline.js';
+import { RULES, SCRIPT, STYLE } from './src/layouts/inline.js';
 
 const hash = (text) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
 
@@ -21,7 +21,7 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
       ],
-      scriptDirective: { hashes: [hash(SCRIPT)] },
+      scriptDirective: { hashes: [hash(SCRIPT), hash(RULES)] },
       styleDirective: {
         hashes: [hash(STYLE)],
         // Colours and positions are style attributes.

@@ -4,6 +4,7 @@ import type { Mode, Shown, ShownPart } from '../exhibits/schema';
 import { type Finish, finishes } from './finishes';
 import type { ExhibitModel } from './geometry';
 import { clamp, frameTime, resist, Spring, smooth, staged } from './motion';
+import { GLIDE, lands, scatter } from './puzzle';
 
 const INK = new THREE.Color(0x23221f);
 const ACCENT = new THREE.Color(0x2340c7);
@@ -22,7 +23,13 @@ const lens = (flat: number) => 1 - 0.985 * clamp(flat);
 interface Part {
   spec: ShownPart;
   node: THREE.Group;
-  meshes: { mesh: THREE.Mesh; rest: THREE.Vector3; box: THREE.Box3; spread?: THREE.Vector3 }[];
+  meshes: {
+    mesh: THREE.Mesh;
+    rest: THREE.Vector3;
+    home: THREE.Matrix4;
+    box: THREE.Box3;
+    spread?: THREE.Vector3;
+  }[];
   surfaces: { material: THREE.MeshStandardMaterial; opacity: number; color: THREE.Color }[];
   line: THREE.LineBasicMaterial;
   /** Below 1 where edges are so many that at full weight they would fill in the shape. */
@@ -30,6 +37,21 @@ interface Part {
   solid: Spring;
   outline: Spring;
   accent: Spring;
+}
+
+/** A part of the puzzle: one component with everything it carries. */
+interface Piece {
+  id: string;
+  /** Where it belongs. */
+  home: THREE.Box3;
+  /** How far it is from there. */
+  offset: [Spring, Spring, Spring];
+  placed: boolean;
+  /** How far away it was put, which is also how far off its outline is at full strength. */
+  thrown: number;
+  /** Its outline, lit while letting go would put it in place. */
+  near: Spring;
+  ghost?: { group: THREE.Group; fill: THREE.MeshBasicMaterial; line: THREE.LineBasicMaterial };
 }
 
 export interface Label {
@@ -44,6 +66,8 @@ export interface StageOptions {
   onPick(id: string | null): void;
   onFrame(): void;
   onCaption(text: string): void;
+  /** The number of puzzle pieces in place has changed. */
+  onPlace(placed: number): void;
 }
 
 /**
@@ -78,6 +102,14 @@ float wood() {
   float broad = woodNoise(vec3(vGrain.x * 0.5, vGrain.yz * 5.0)) - 0.5;
   return 1.0 + uGrain * (0.09 - 0.34 * ring + 0.2 * fine + 0.14 * broad);
 }`;
+
+/** The corners of a box, turned. The first and the last are opposite. */
+const corners = ({ min, max }: THREE.Box3, turn: THREE.Quaternion) =>
+  [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+    new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyQuaternion(
+      turn,
+    ),
+  );
 
 export class Stage {
   readonly parts = new Map<string, Part>();
@@ -137,6 +169,18 @@ export class Stage {
   private flat = new Spring(0, 0.6);
   private flatUniform = { value: 0 };
   private face: Face = 'front';
+  readonly pieces: Piece[];
+  /** How far the puzzle is laid out: its outlines show and the floor goes. */
+  private loose = new Spring(0, 0.5);
+  /** What the camera holds in view during the puzzle, so that it stays put while pieces move. */
+  private table?: { points: THREE.Vector3[]; centre: THREE.Vector3; aspect: number };
+  private held?: {
+    piece: Piece;
+    from: THREE.Vector3;
+    right: THREE.Vector3;
+    up: THREE.Vector3;
+    trail: { x: number; y: number; t: number }[];
+  };
   private springs: Spring[];
   /** The springs that change the object itself, as opposed to how it is seen. */
   private shape: Spring[];
@@ -162,7 +206,9 @@ export class Stage {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
 
-    this.light();
+    // Asking for errors makes the page wait for the driver, one shader at a time.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+
     this.scene.add(this.root, this.sun, this.sun.target);
     this.assemble();
 
@@ -199,6 +245,17 @@ export class Stage {
       this.finish(model.motion.extras);
     }
 
+    this.pieces = exhibit.components
+      .filter((c) => !c.parent)
+      .map(({ id }) => ({
+        id,
+        home: this.boxAt(0, id),
+        offset: [new Spring(0), new Spring(0), new Spring(0)],
+        placed: true,
+        thrown: 1,
+        near: new Spring(0, 0.2),
+      }));
+
     this.build = new Spring(exhibit.steps.length, 0.9);
     this.azimuth = new Spring(exhibit.view.azimuth * RAD, 0.35);
     this.elevation = new Spring(exhibit.view.elevation * RAD, 0.35);
@@ -210,6 +267,7 @@ export class Stage {
       this.roll,
       this.running,
       ...[...this.parts.values()].map((p) => p.solid),
+      ...this.pieces.flatMap((p) => p.offset),
     ];
     this.springs = [
       ...this.shape,
@@ -218,6 +276,8 @@ export class Stage {
       this.zoom,
       this.flat,
       this.aside,
+      this.loose,
+      ...this.pieces.map((p) => p.near),
       this.scale,
       ...this.aim,
       ...this.shift,
@@ -236,17 +296,32 @@ export class Stage {
 
   /** Builds the shaders side by side, those of the hidden moving parts too, so no later click waits. */
   private async shaders() {
-    await this.renderer.compileAsync(this.scene, this.camera);
+    const { renderer } = this;
+    // A rehearsal of the lighting: everything it would draw only has its shaders started.
+    const { render } = renderer;
+    const waits: Promise<unknown>[] = [];
+    renderer.render = (scene, camera) => void waits.push(renderer.compileAsync(scene, camera));
+    const clear = this.light();
+    renderer.render = render;
+    await Promise.all([...waits, renderer.compileAsync(this.scene, this.camera)]);
+    if (this.abort.signal.aborted) return;
+    this.light()();
+    clear();
+    // Windows drivers go on compiling after they say they are done, and a draw before the end freezes
+    // the whole page. ponytail: a fixed pause, as WebGL has no signal for this; measured at 200 ms.
+    await new Promise((r) => setTimeout(r, 200));
+    if (this.abort.signal.aborted) return;
     this.built = true;
     this.wake();
   }
 
   // --- Commands -------------------------------------------------------------------------------
 
-  /** Opening move: arrive unfolded, then come together. */
-  intro(to: number) {
-    this.explode.jump(this.options.reducedMotion ? to : 1);
-    this.frame(1);
+  /** Opening move: arrive unfolded by `from`, then come together. */
+  intro(to: number, from = 1) {
+    from = Math.max(to, from);
+    this.explode.jump(this.options.reducedMotion ? to : from);
+    this.frame(from);
     for (const s of [this.scale, ...this.aim, ...this.shift]) s.jump();
     this.explode.settle = 1.2;
     this.setExplode(to, false);
@@ -274,6 +349,122 @@ export class Stage {
     this.frame();
     if (mode === 'flat') this.setFlat(1);
     else if (drawn) this.setFlat(0);
+    if (mode === 'puzzle') this.scatter();
+    else this.gather();
+  }
+
+  /** Spreads the pieces that are not in place around the outline of the object, facing the viewer. */
+  scatter(again = true) {
+    if (again) for (const p of this.pieces) p.placed = false;
+    this.held = undefined;
+    this.loose.target = 1;
+    this.frame();
+    const turn = this.standing();
+    const { right, up } = this.facing();
+    const flat = (box: THREE.Box3) => {
+      const points = corners(box, turn);
+      const xs = points.map((c) => c.dot(right));
+      const ys = points.map((c) => c.dot(up));
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return { points, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+    };
+    const whole = flat(this.boxAt(0));
+    const homes = this.pieces.map((p) => flat(p.home));
+    const { w, h } = this.size;
+    const { top, bottom, left, right: end } = this.insets;
+    const free = Math.max(w - left - end, w * 0.15) / Math.max(h - top - bottom, h * 0.15);
+    const spots = scatter(whole, homes, free, this.radius * 0.1);
+
+    const points = [...whole.points];
+    this.pieces.forEach((p, i) => {
+      const move = right.clone().multiplyScalar(spots[i].x - homes[i].x);
+      move.addScaledVector(up, spots[i].y - homes[i].y);
+      points.push(...homes[i].points.map((c) => c.add(move)));
+      if (p.placed) return;
+      p.thrown = move.length();
+      // One after another, by a hair.
+      this.push(p, move.applyQuaternion(turn.clone().invert()), 0.7 + (0.4 * i) / this.pieces.length);
+      p.ghost ??= this.ghost(p);
+    });
+    const all = [whole, ...spots];
+    const middle = (at: 'x' | 'y', size: 'w' | 'h') =>
+      (Math.max(...all.map((r) => r[at] + r[size] / 2)) + Math.min(...all.map((r) => r[at] - r[size] / 2))) /
+      2;
+    const centre = whole.points[0].clone().add(whole.points[7]).multiplyScalar(0.5);
+    centre.addScaledVector(right, middle('x', 'w') - whole.x).addScaledVector(up, middle('y', 'h') - whole.y);
+    this.table = { points, centre, aspect: w / h };
+    this.emphasise();
+    this.frame();
+  }
+
+  /** Puts the next piece where it belongs, for anyone who cannot or would rather not drag. */
+  placeNext() {
+    const next = this.pieces.find((p) => !p.placed);
+    if (next) this.place(next);
+  }
+
+  private place(piece: Piece) {
+    piece.placed = true;
+    piece.near.target = 0;
+    this.push(piece, new THREE.Vector3(), 0.45);
+    this.emphasise();
+    for (const p of this.parts.values()) if (this.within(p.spec.id, piece.id)) p.accent.value = 1;
+    const count = this.pieces.filter((p) => p.placed).length;
+    if (count === this.pieces.length) {
+      // Whole again: the floor returns, the camera comes closer, and it shows itself from all sides.
+      this.gather();
+      if (!this.options.reducedMotion) {
+        this.azimuth.settle = 2.4;
+        this.azimuth.target += 2 * Math.PI;
+      }
+    }
+    this.frame();
+    this.options.onPlace(count);
+  }
+
+  private gather() {
+    this.held = undefined;
+    this.table = undefined;
+    this.loose.target = 0;
+    for (const p of this.pieces) {
+      p.near.target = 0;
+      if (!p.placed) this.push(p, new THREE.Vector3(), 0.7);
+      p.placed = true;
+    }
+  }
+
+  private push(piece: Piece, to: THREE.Vector3, settle: number) {
+    to.toArray().forEach((at, i) => {
+      piece.offset[i].target = at;
+      piece.offset[i].settle = settle;
+    });
+  }
+
+  /** The place a piece is missing from: its own shape, as a faint fill and its edges. */
+  private ghost(piece: Piece) {
+    const look = { transparent: true, depthTest: false, depthWrite: false };
+    const fill = new THREE.MeshBasicMaterial({ ...look, side: THREE.FrontSide });
+    const line = new THREE.LineBasicMaterial(look);
+    const group = new THREE.Group();
+    group.matrixAutoUpdate = false;
+    for (const part of this.parts.values()) {
+      if (!this.within(part.spec.id, piece.id)) continue;
+      for (const { mesh, home } of part.meshes) {
+        const copy = new THREE.Mesh(mesh.geometry, fill);
+        copy.matrixAutoUpdate = false;
+        copy.matrix.copy(home);
+        copy.renderOrder = -2;
+        for (const edges of mesh.children) {
+          if (!(edges instanceof THREE.LineSegments)) continue;
+          const drawn = new THREE.LineSegments(edges.geometry, line);
+          drawn.renderOrder = 2;
+          copy.add(drawn);
+        }
+        group.add(copy);
+      }
+    }
+    this.root.add(group);
+    return { group, fill, line };
   }
 
   /** Turns to the chosen side as it flattens, and back to the opening view as it regains depth. */
@@ -442,20 +633,22 @@ export class Stage {
     this.renderer.dispose();
   }
 
-  /** The room reflected in every surface. Drawn on the GPU, so it is lost with the context. */
+  /** The room reflected in every surface. Drawn on the GPU, so it is lost with the context. Returns the clean-up. */
   private light() {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     this.scene.environment?.dispose();
     this.scene.environment = pmrem.fromScene(room, 0.04).texture;
     this.scene.environmentIntensity = 0.62;
-    room.dispose();
-    pmrem.dispose();
+    return () => {
+      room.dispose();
+      pmrem.dispose();
+    };
   }
 
   /** After the browser hands back a lost context: three uploads geometry again, the rest is ours. */
   restore() {
-    this.light();
+    this.light()();
     this.shadowed = Number.NaN;
     this.wake();
   }
@@ -519,6 +712,7 @@ export class Stage {
       part.meshes.push({
         mesh,
         rest: mesh.position.clone(),
+        home: mesh.matrixWorld.clone(),
         box: new THREE.Box3().setFromObject(mesh),
         spread: mesh.userData.spread,
       });
@@ -621,6 +815,18 @@ export class Stage {
     return out;
   }
 
+  /** How the object is turned to stand on end in a tall window. */
+  private standing() {
+    return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.roll.target);
+  }
+
+  /** The directions of the picture, for where the camera is heading. */
+  private facing() {
+    const back = this.direction(this.azimuth.target, this.elevation.target);
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+    return { back, right, up: back.clone().cross(right) };
+  }
+
   /** Aims the camera so the current subject fills the free area of the canvas. */
   private frame(explode = this.explode.target) {
     const { w, h } = this.size;
@@ -630,20 +836,20 @@ export class Stage {
     this.roll.target = portrait === 'inverted' ? -Math.PI / 2 : upright ? Math.PI / 2 : 0;
 
     const motion = this.mode === 'motion' && !this.selected ? this.model.motion : undefined;
-    const box = motion ? motion.frame : this.boxAt(explode, this.selected ?? undefined);
-    const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.roll.target);
-    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-      new THREE.Vector3(
-        i & 1 ? box.max.x : box.min.x,
-        i & 2 ? box.max.y : box.min.y,
-        i & 4 ? box.max.z : box.min.z,
-      ).applyQuaternion(turn),
-    );
-    const centre = corners[0].clone().add(corners[7]).multiplyScalar(0.5);
+    // The puzzle is about the whole object, whichever part is being read about.
+    const subject = this.mode === 'puzzle' ? null : this.selected;
+    const turn = this.standing();
+    let points: THREE.Vector3[];
+    let centre: THREE.Vector3;
+    if (this.table) {
+      points = this.table.points.map((p) => p.clone());
+      centre = this.table.centre.clone();
+    } else {
+      points = corners(motion ? motion.frame : this.boxAt(explode, subject ?? undefined), turn);
+      centre = points[0].clone().add(points[7]).multiplyScalar(0.5);
+    }
 
-    const back = this.direction(this.azimuth.target, this.elevation.target);
-    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
-    const up = back.clone().cross(right);
+    const { back, right, up } = this.facing();
     const { top, bottom, left, right: insetRight } = this.insets;
     const freeW = Math.max(w - left - insetRight, w * 0.15) / w;
     const freeH = Math.max(h - top - bottom, h * 0.15) / h;
@@ -653,7 +859,7 @@ export class Stage {
     const offX = (left - insetRight) / w;
     const offY = (bottom - top) / h;
     let d = 0;
-    for (const c of corners) {
+    for (const c of points) {
       c.sub(centre);
       const depth = c.dot(back) * lens(this.flat.target);
       const x = c.dot(right) / tanH;
@@ -667,7 +873,7 @@ export class Stage {
       );
     }
     // A selected part keeps some of its surroundings in view.
-    d *= (this.selected ? 1.55 : 1) * this.zoom.target;
+    d *= (subject ? 1.55 : 1) * this.zoom.target;
     // Coming apart, the camera makes room before the parts need it. Otherwise it takes its time.
     const settle = explode > this.explode.value ? 0.25 : 0.9;
     for (const s of [this.scale, ...this.aim, ...this.shift]) s.settle = settle;
@@ -695,7 +901,9 @@ export class Stage {
     this.stats.dpr =
       this.stats.dpr === 1 ? Math.min(devicePixelRatio, 2) : Math.min(this.stats.dpr, devicePixelRatio);
     this.applySize();
-    this.frame();
+    // A window turned on its side has room in other places.
+    if (this.table && Math.abs(Math.log(w / h / this.table.aspect)) > 0.4) this.scatter(false);
+    else this.frame();
   }
 
   private applySize() {
@@ -710,7 +918,8 @@ export class Stage {
 
   /** Decides which parts are solid, which are line drawings, and which are hidden. */
   private emphasise() {
-    const focus = this.selected;
+    const focus = this.mode === 'puzzle' ? null : this.selected;
+    const held = this.holding ?? (this.mode === 'puzzle' ? this.selected : null);
     const running = this.mode === 'motion' ? this.model.motion?.show : undefined;
     this.running.target = running ? 1 : 0;
     this.aside.target = running && !focus ? 1 : 0;
@@ -722,7 +931,7 @@ export class Stage {
       // A close-up drops the other parts entirely: their outlines would cross it at random.
       const hidden = this.isolated || (!focus && this.model.motion?.cutaway);
       p.outline.target = lit ? 1 : hidden ? 0 : focus ? 0.55 : 0.4;
-      p.accent.target = chosen ? 1 : 0;
+      p.accent.target = chosen || (held && this.within(id, held)) ? 1 : 0;
     }
   }
 
@@ -776,7 +985,7 @@ export class Stage {
     // Light reaches enclosed parts through a cut, a gap, or walls that have faded.
     let shell = 1;
     for (const p of this.parts.values()) if (!p.spec.enclosed) shell = Math.min(shell, p.solid.value);
-    const lit = 0.04 + 0.96 * clamp(Math.max(e * 6, this.cut.value, 1 - shell));
+    const lit = 0.04 + 0.96 * clamp(Math.max(e * 6, this.cut.value, 1 - shell, this.loose.value));
     for (const p of this.parts.values()) {
       const { spec, node } = p;
       const open = staged(e, spec.stage);
@@ -806,13 +1015,25 @@ export class Stage {
       }
     }
 
+    for (const { id, offset, thrown, placed, near, ghost } of this.pieces) {
+      const away = new THREE.Vector3(...offset.map((s) => s.value));
+      this.parts.get(id)?.node.position.add(away);
+      if (!ghost) continue;
+      // It fades as its piece arrives.
+      const shown = this.loose.value * (placed ? clamp(away.length() / thrown) : 1);
+      ghost.group.visible = shown > 0.004;
+      ghost.fill.opacity = shown * (0.05 + 0.2 * near.value);
+      ghost.line.opacity = shown * (0.2 + 0.7 * near.value) * (this.parts.get(id)?.weight ?? 1);
+      for (const m of [ghost.fill, ghost.line]) m.color.copy(INK).lerp(ACCENT, near.value);
+    }
+
     for (const { material, opacity } of this.asides) material.opacity = opacity * this.aside.value;
     if (this.model.motion) this.model.motion.extras.visible = this.aside.value > 0.004;
 
     this.root.rotation.z = this.roll.value;
     const upright = Math.abs(Math.sin(this.roll.value));
-    this.ground.material.opacity = 0.2 * (1 - upright) * (1 - this.flat.value);
-    this.ground.visible = upright < 0.99 && this.flat.value < 0.99;
+    this.ground.material.opacity = 0.2 * (1 - upright) * (1 - this.flat.value) * (1 - this.loose.value);
+    this.ground.visible = this.ground.material.opacity > 0.002;
 
     const c = this.exhibit.cutaway;
     this.cutUniform.value = this.cut.value;
@@ -885,6 +1106,105 @@ export class Stage {
     return [...new Set(ids)];
   }
 
+  private get holding() {
+    return this.held?.piece.id ?? null;
+  }
+
+  /** Takes hold of the loose piece under a point, or of one so small that it was only just missed. */
+  private lift(x: number, y: number, t: number) {
+    if (!this.table) return false;
+    const loose = this.pieces.filter((p) => !p.placed);
+    const hit = this.under(x, y)[0];
+    let piece = hit && loose.find((p) => this.within(hit, p.id));
+    if (!hit) {
+      const r = this.canvas.getBoundingClientRect();
+      const far = (p: Piece) => {
+        const at = this.onScreen(p, true);
+        return Math.hypot(at.x - (x - r.left), at.y - (y - r.top));
+      };
+      piece = loose.filter((p) => far(p) < 22).toSorted((a, b) => far(a) - far(b))[0];
+    }
+    if (!piece) return false;
+    const from = new THREE.Vector3(...piece.offset.map((s) => s.value));
+    // One pixel, at the depth of the piece, in the object's own frame.
+    const { matrixWorld: m, fov, position } = this.camera;
+    const at = piece.home.getCenter(new THREE.Vector3()).add(from);
+    const axis = (i: number) => new THREE.Vector3().setFromMatrixColumn(m, i);
+    const depth = position.clone().sub(this.root.localToWorld(at)).dot(axis(2));
+    const pixel = (2 * Math.tan((fov * RAD) / 2) * depth) / this.size.h;
+    const back = this.root.quaternion.clone().invert();
+    const [right, up] = [0, 1].map((i) => axis(i).multiplyScalar(pixel).applyQuaternion(back));
+    this.held = { piece, from, right, up, trail: [{ x, y, t }] };
+    this.carry(x, y, t);
+    this.emphasise();
+    return true;
+  }
+
+  private carry(x: number, y: number, t: number) {
+    if (!this.held) return;
+    const { piece, from, right, up, trail } = this.held;
+    trail.push({ x, y, t });
+    const to = from
+      .clone()
+      .addScaledVector(right, x - trail[0].x)
+      .addScaledVector(up, trail[0].y - y);
+    to.toArray().forEach((at, i) => {
+      piece.offset[i].jump(at);
+    });
+    piece.near.target = this.fits(piece, 0, 0) ? 1 : 0;
+    this.wake();
+  }
+
+  /** Lets go: into place if it is near or thrown that way, else it glides on a little. */
+  private drop(t: number, cancelled: boolean) {
+    if (!this.held) return;
+    const { piece, right, up, trail } = this.held;
+    this.held = undefined;
+    const last = trail[trail.length - 1];
+    const then = trail.find((p) => t - p.t < 80) ?? last;
+    const seconds = Math.max(last.t - then.t, 8) / 1000;
+    const vx = cancelled ? 0 : (last.x - then.x) / seconds;
+    const vy = cancelled ? 0 : (last.y - then.y) / seconds;
+    const move = (dx: number, dy: number) => right.clone().multiplyScalar(dx).addScaledVector(up, -dy);
+    const speed = move(vx, vy).toArray();
+    piece.offset.forEach((s, i) => {
+      s.velocity = speed[i];
+    });
+    const dragged = Math.hypot(last.x - trail[0].x, last.y - trail[0].y) > 5;
+    if (dragged && !cancelled && this.fits(piece, vx, vy)) {
+      navigator.vibrate?.(10);
+      this.place(piece);
+      return;
+    }
+    // Never out of reach.
+    const at = this.onScreen(piece, true);
+    const { top, bottom, left, right: end } = this.insets;
+    const dx = clamp(at.x + vx * GLIDE, left, this.size.w - end) - at.x;
+    const dy = clamp(at.y + vy * GLIDE, top, this.size.h - bottom) - at.y;
+    const from = new THREE.Vector3(...piece.offset.map((s) => s.value));
+    this.push(piece, from.add(move(dx, dy)), 6.64 * GLIDE);
+    piece.near.target = 0;
+    this.emphasise();
+    this.wake();
+  }
+
+  private fits(piece: Piece, vx: number, vy: number) {
+    const home = this.onScreen(piece, false);
+    const now = this.onScreen(piece, true);
+    // Never so far that a piece fits where it was first put.
+    const { h } = this.size;
+    const pixels = (piece.thrown * h) / (2 * Math.tan((FOV * RAD) / 2) * (this.radius / this.scale.value));
+    return lands(home.x - now.x, home.y - now.y, vx, vy, Math.min(40, pixels / 2));
+  }
+
+  /** The middle of a piece in pixels, where it is or where it belongs. */
+  private onScreen(piece: Piece, away: boolean) {
+    const at = piece.home.getCenter(new THREE.Vector3());
+    if (away) at.add(new THREE.Vector3(...piece.offset.map((s) => s.value)));
+    this.root.localToWorld(at).project(this.camera);
+    return { x: ((at.x + 1) / 2) * this.size.w, y: ((1 - at.y) / 2) * this.size.h };
+  }
+
   private listen() {
     const { canvas } = this;
     const { signal } = this.abort;
@@ -900,18 +1220,19 @@ export class Stage {
     canvas.addEventListener(
       'pointerdown',
       (e) => {
-        if (pointers.size === 2) return;
+        if (pointers.size === 2 || this.held) return;
         canvas.setPointerCapture(e.pointerId);
         if (!pointers.size) {
           moved = 0;
           this.grab();
+          this.lift(e.clientX, e.clientY, e.timeStamp);
         }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 2) {
           pinch = spreadOf();
           moved = 99;
         }
-        this.options.onHover(null);
+        this.options.onHover(this.holding);
       },
       { signal },
     );
@@ -928,7 +1249,8 @@ export class Stage {
         p.x = e.clientX;
         p.y = e.clientY;
         moved += Math.abs(dx) + Math.abs(dy);
-        if (pointers.size === 2) {
+        if (this.held) this.carry(e.clientX, e.clientY, e.timeStamp);
+        else if (pointers.size === 2) {
           const s = spreadOf();
           this.zoomBy(pinch / s, true);
           pinch = s;
@@ -941,7 +1263,10 @@ export class Stage {
     );
     const release = (e: PointerEvent) => {
       if (!pointers.delete(e.pointerId)) return;
-      if (!pointers.size) this.letGo();
+      if (this.held) {
+        this.drop(e.timeStamp, e.type === 'pointercancel');
+        this.options.onHover(null);
+      } else if (!pointers.size) this.letGo();
       if (moved > 5 || e.type === 'pointercancel') return;
       const hits = this.under(e.clientX, e.clientY);
       // Clicking a selected part again reaches for whatever is behind it.

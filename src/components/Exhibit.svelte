@@ -37,6 +37,7 @@ const MODE_NAMES: Record<Mode, string> = {
   motion: 'Motion',
   build: 'Build',
   flat: '2D',
+  puzzle: 'Puzzle',
 };
 const FACE_NAMES: Record<Face, string> = { front: 'Front', side: 'Side', top: 'Top' };
 const faces = Object.keys(FACE_NAMES) as Face[];
@@ -60,7 +61,9 @@ const lastStep = exhibit.steps.length - 1;
 // svelte-ignore state_referenced_locally
 const cut = exhibit.cutaway;
 // svelte-ignore state_referenced_locally
-const modes: Mode[] = [...exhibit.modes, 'flat'];
+const modes: Mode[] = [...exhibit.modes, 'flat', 'puzzle'];
+// svelte-ignore state_referenced_locally
+const pieces = exhibit.components.filter((c) => !c.parent).length;
 const children = (id?: string) => exhibit.components.filter((c) => c.parent === id);
 
 let stage: Stage | undefined;
@@ -71,6 +74,7 @@ let fold: HTMLElement | undefined = $state();
 let layer: HTMLElement;
 let inspector = $state<HTMLElement>();
 
+let poster: HTMLImageElement;
 let status = $state<'loading' | 'ready' | 'failed'>('loading');
 /** What an address that names no mode opens. In the HTML already, so the controls do not change as the model arrives. */
 // svelte-ignore state_referenced_locally
@@ -86,6 +90,10 @@ let speed = $state(1);
 // svelte-ignore state_referenced_locally
 let playing = $state(opening === 'motion');
 let caption = $state('');
+let placed = $state(0);
+/** When the puzzle was laid out, or nothing once it has been helped along. */
+let began: number | undefined;
+let took = $state<number>();
 let selected = $state<string | null>(null);
 let isolated = $state(false);
 let hovered = $state<string | null>(null);
@@ -103,6 +111,8 @@ const scrubber = $derived(
     motion: { min: 0.1, max: 2, step: 0.01, value: speed, label: 'Speed' },
     build: { min: 0, max: lastStep, step: 1, value: step, label: 'Construction step' },
     flat: { min: 0, max: 1, step: 0.001, value: flat, label: 'From solid object to flat drawing' },
+    // Moved by hand or by the button, so it has no slider.
+    puzzle: { min: 0, max: pieces, step: 1, value: placed, label: 'Parts in place' },
   }[mode],
 );
 const valueText = $derived(
@@ -126,8 +136,30 @@ function setMode(next: Mode) {
   if (next === 'cutaway' && cut) depth = cut.initial;
   if (next === 'build') step = 0;
   flat = next === 'flat' ? 1 : 0;
+  if (next === 'puzzle') {
+    // Every part is wanted at once.
+    if (selected) select(null, 'canvas');
+    lay();
+  }
+  measure();
   stage?.setMode(next);
   playing = stage?.playing ?? false;
+}
+
+function lay() {
+  placed = 0;
+  took = undefined;
+  began = performance.now();
+}
+
+function playPuzzle() {
+  if (placed === pieces) {
+    lay();
+    stage?.scatter();
+    return;
+  }
+  began = undefined;
+  stage?.placeNext();
 }
 
 function setExplode(value: number) {
@@ -233,7 +265,7 @@ function readView() {
   // A link to a part, or to the parts laid out, is to look at those.
   setMode(view ?? (explode || byId.has(location.hash.slice(1)) ? 'unfold' : opening));
   if (side && view === 'flat') setFlat(flat, side);
-  if (!view || view === 'unfold' || Number.isNaN(at)) return;
+  if (!view || view === 'unfold' || view === 'puzzle' || Number.isNaN(at)) return;
   const value = clamp(at, scrubber.min, scrubber.max);
   moveTo(view === 'build' ? Math.round(value) : value);
 }
@@ -243,7 +275,7 @@ const view = $derived.by(() => {
   // Left out when the address opens in this mode anyway: see readView.
   if (mode !== (selected || explode ? 'unfold' : opening) || (mode === 'motion' && speed !== 1))
     query.view = mode;
-  if (query.view && mode !== 'unfold') query.at = Number(scrubber.value.toFixed(3));
+  if (query.view && mode !== 'unfold' && mode !== 'puzzle') query.at = Number(scrubber.value.toFixed(3));
   if (mode === 'flat' && face !== 'front') query.side = face;
   if (explode) query.apart = Number(explode.toFixed(3));
   return query;
@@ -294,7 +326,8 @@ const beside = () => short() && plate.offsetWidth < canvas.clientWidth / 2;
 
 function measure() {
   if (!stage) return;
-  const column = tall() ? Math.min(150, canvas.clientWidth * 0.33) : 24;
+  // Names stand in a column beside a tall object. The puzzle needs that room for its pieces.
+  const column = tall() && mode !== 'puzzle' ? Math.min(150, canvas.clientWidth * 0.33) : 24;
   const next = {
     top: beside()
       ? tall()
@@ -382,6 +415,10 @@ onMount(() => {
         onCaption: (text) => {
           caption = text;
         },
+        onPlace: (count) => {
+          placed = count;
+          if (count === pieces && began) took = Math.round((performance.now() - began) / 1000);
+        },
       });
       // Shaders are ready within milliseconds, but a slow driver must not hold the object back.
       await Promise.race([stage.ready, new Promise((r) => setTimeout(r, 1000))]);
@@ -421,8 +458,24 @@ onMount(() => {
     await tick();
     measure();
     const apart = Number.parseFloat(new URLSearchParams(location.search).get('apart') ?? '') || 0;
-    explode = hero ? 0.62 : clamp(apart);
-    stage.intro(explode);
+    // On the home page it waits in one piece until it is in view, then comes apart.
+    explode = hero ? (still ? 0.62 : 0) : clamp(apart);
+    // Take over from the stills as far together as they have come.
+    stage.intro(explode, 0.3 + 0.7 * Number(getComputedStyle(poster).opacity));
+    if (hero && !still) {
+      const met = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          met.disconnect();
+          if (explode || mode !== 'unfold') return;
+          explode = 0.62;
+          stage?.setExplode(explode, false);
+        },
+        { threshold: 0.5 },
+      );
+      met.observe(canvas);
+      signal.addEventListener('abort', () => met.disconnect());
+    }
     // Whatever the controls showed so far, the stage starts here.
     mode = 'unfold';
     playing = false;
@@ -493,13 +546,16 @@ onMount(() => {
       onkeydown={onCanvasKey}
     ></canvas>
 
-    <img
-      class="poster"
-      src="/thumbs/{exhibit.slug}-open.webp"
-      alt="The parts of a {exhibit.title.toLowerCase()}, drawn apart"
-      width="960"
-      height="720"
-    />
+    <div class="poster">
+      <img
+        bind:this={poster}
+        src="/thumbs/{exhibit.slug}-open.webp"
+        alt="The parts of a {exhibit.title.toLowerCase()}, drawn apart"
+        width="960"
+        height="720"
+      />
+      <img class="whole" src="/thumbs/{exhibit.slug}.webp" alt="" width="960" height="720" />
+    </div>
 
     <div class="layer" aria-hidden="true" bind:this={layer}>
       <svg>
@@ -603,9 +659,23 @@ onMount(() => {
               <button type="button" aria-pressed={face === f} onclick={() => setFlat(1, f)}>{FACE_NAMES[f]}</button>
             {/each}
           </div>
+        {:else if mode === 'puzzle'}
+          <button type="button" class="act" onclick={playPuzzle}>
+            {placed === pieces ? 'Play again' : 'Place one'}
+          </button>
+          <p class="tally" aria-live="polite">
+            {#if placed < pieces}
+              <strong>{placed} of {pieces}</strong> in place. Drag each part to its outline.
+            {:else if took}
+              <strong>Back together</strong> in {took} {took === 1 ? 'second' : 'seconds'}.
+            {:else}
+              <strong>Back together.</strong>
+            {/if}
+          </p>
         {:else}
           <span class="act still">Cut depth</span>
         {/if}
+        {#if mode !== 'puzzle'}
         <input
           type="range"
           aria-label={scrubber.label}
@@ -617,6 +687,7 @@ onMount(() => {
           style="--ticks:{mode === 'build' ? lastStep : 20}"
           oninput={scrub}
         />
+        {/if}
       </div>
     </div>
 
@@ -662,7 +733,7 @@ onMount(() => {
           </p>
           <div class="heading">
             <h2 tabindex="-1">{c.name}</h2>
-            <button type="button" class="act" aria-pressed={isolated} onclick={toggleIsolate}>Isolate</button>
+            <button type="button" class="act" aria-pressed={isolated} hidden={mode === 'puzzle'} onclick={toggleIsolate}>Isolate</button>
           </div>
           <p class="lead">{@render prose(c.summary)}</p>
 
@@ -799,10 +870,62 @@ onMount(() => {
   .poster {
     position: absolute;
     inset: 9rem 0 0;
-    width: 100%;
-    height: calc(100% - 9rem);
-    object-fit: contain;
     pointer-events: none;
+  }
+  .poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .poster .whole {
+    opacity: 0;
+  }
+  /* The stills come together at once, end about as large as the model, and stay in motion until it takes
+     over. The compositor runs this, so building the model cannot hold it up. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) [data-status='loading'] .poster {
+      animation: breathe 0.55s ease-in-out infinite alternate;
+    }
+    :global(html.js) .exhibit:not([data-status='failed']) .poster img {
+      animation: gather 1.5s cubic-bezier(0.35, 0.25, 0.5, 1) forwards;
+    }
+    :global(html.js) .exhibit:not([data-status='failed']) .poster .whole {
+      animation-name: form;
+    }
+  }
+  @keyframes breathe {
+    to {
+      transform: scale(1.04);
+    }
+  }
+  @keyframes gather {
+    30% {
+      opacity: 1;
+    }
+    65%,
+    to {
+      opacity: 0;
+    }
+    to {
+      transform: translateY(-5%) scale(0.55);
+    }
+  }
+  @keyframes form {
+    from {
+      transform: scale(0.6);
+    }
+    30% {
+      opacity: 0;
+    }
+    65%,
+    to {
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-5%) scale(0.86);
+    }
   }
   [data-status='ready'] .poster {
     opacity: 0;
@@ -1034,6 +1157,16 @@ onMount(() => {
   }
   button.act:active {
     transform: scale(0.97);
+  }
+  .tally {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tally strong {
+    font-weight: 600;
+    color: var(--ink);
   }
   .act.still {
     display: flex;
